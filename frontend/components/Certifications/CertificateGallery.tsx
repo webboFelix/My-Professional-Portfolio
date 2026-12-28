@@ -7,6 +7,7 @@ import {
   type Certificate,
   type PortfolioPage,
 } from "@/lib/portfolio";
+import { Skeleton } from "@/components/UI/Skeleton";
 
 const verificationLabels: Record<string, string> = {
   not_provided: "No verification link",
@@ -51,8 +52,8 @@ export function CertificateGallery() {
         category: appliedFilters.category || undefined,
       });
       setPage(result);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load certificates.");
+    } catch {
+      setError("Certificates are temporarily unavailable. Please try again shortly.");
       setPage(null);
     } finally {
       setLoading(false);
@@ -132,7 +133,23 @@ export function CertificateGallery() {
         </button>
       </form>
 
-      {loading && <p className="font-mono text-xs text-cyan-300">Loading published certificates…</p>}
+      {loading && (
+        <div
+          role="status"
+          aria-label="Loading certificates"
+          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        >
+          {Array.from({ length: 6 }, (_, index) => (
+            <div key={index} className="overflow-hidden rounded-lg border border-cyber-green/20 bg-cyber-panel/70 p-4">
+              <Skeleton className="h-40 rounded-none" />
+              <Skeleton className="mt-4 h-4 w-2/3" />
+              <Skeleton className="mt-3 h-3 w-full" />
+              <Skeleton className="mt-2 h-3 w-4/5" />
+            </div>
+          ))}
+          <span className="sr-only">Loading published certificates…</span>
+        </div>
+      )}
       {error && (
         <p role="alert" className="rounded border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-300">
           {error}

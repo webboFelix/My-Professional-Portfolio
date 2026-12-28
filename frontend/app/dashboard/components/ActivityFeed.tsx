@@ -1,6 +1,7 @@
 'use client';
 
 import { GlassCard } from '@/components/UI/GlassCard';
+import { Skeleton } from '@/components/UI/Skeleton';
 import type { Lab } from '@/lib/api';
 import { RelativeTime } from '@/components/UI/RelativeTime';
 
@@ -16,7 +17,19 @@ export function ActivityFeed({ labs, status }: ActivityFeedProps) {
     <GlassCard title="Active Labs Feed" glow="cyan">
       <ul className="space-y-3">
         {status === 'loading' ? (
-          <li className="font-mono text-sm text-gray-500">Loading active labs…</li>
+          <li role="status" aria-label="Loading active labs" className="space-y-3">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="flex gap-3 border-b border-cyber-border/50 pb-3">
+                <Skeleton className="mt-1 h-2 w-2 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-2 w-1/3" />
+                  <Skeleton className="h-2 w-full" />
+                </div>
+              </div>
+            ))}
+            <span className="sr-only">Loading active labs…</span>
+          </li>
         ) : status === 'error' ? (
           <li role="status" className="font-mono text-sm text-cyber-red">
             Unable to load active labs. Check the API connection and try again.

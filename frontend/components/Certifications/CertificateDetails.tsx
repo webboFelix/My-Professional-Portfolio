@@ -6,6 +6,7 @@ import {
   getPortfolioRecord,
   type Certificate,
 } from "@/lib/portfolio";
+import { Skeleton } from "@/components/UI/Skeleton";
 
 function safeHttpsUrl(value: string | null | undefined) {
   if (!value) return null;
@@ -29,10 +30,8 @@ export function CertificateDetails({ id }: { id: string }) {
       .then((record) => {
         if (active) setCertificate(record);
       })
-      .catch((loadError: unknown) => {
-        if (active) {
-          setError(loadError instanceof Error ? loadError.message : "Unable to load this certificate.");
-        }
+      .catch(() => {
+        if (active) setError("This certificate is temporarily unavailable. Please try again shortly.");
       });
     return () => {
       active = false;
@@ -47,7 +46,15 @@ export function CertificateDetails({ id }: { id: string }) {
     );
   }
   if (!certificate) {
-    return <p className="font-mono text-xs text-cyan-300">Loading published credential…</p>;
+    return (
+      <div role="status" aria-label="Loading certificate" className="mx-auto max-w-4xl space-y-5">
+        <Skeleton className="h-3 w-36" />
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-24 w-full" />
+        <span className="sr-only">Loading published credential…</span>
+      </div>
+    );
   }
 
   const previewUrl = safeHttpsUrl(certificate.thumbnailUrl);

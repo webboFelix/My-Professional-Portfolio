@@ -1,3 +1,5 @@
+import { publicApiErrorMessage } from "./publicApiError";
+
 export type PortfolioCollection =
   | "projects"
   | "labs"
@@ -61,9 +63,7 @@ export class PortfolioApiError extends Error {
 
 async function requestJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const controller = new AbortController();
-  let timedOut = false;
   const timeout = window.setTimeout(() => {
-    timedOut = true;
     controller.abort();
   }, 8000);
   const abortFromCaller = () => controller.abort();
@@ -76,36 +76,26 @@ async function requestJson<T>(path: string, signal?: AbortSignal): Promise<T> {
       signal: controller.signal,
     });
     if (!response.ok) {
-      let message = `Portfolio API returned HTTP ${response.status}.`;
-      try {
-        const body: unknown = await response.json();
-        if (
-          typeof body === "object" &&
-          body !== null &&
-          "error" in body &&
-          typeof body.error === "string"
-        ) {
-          message = body.error;
-        }
-      } catch {
-        message = `Portfolio API returned HTTP ${response.status}.`;
-      }
-      throw new PortfolioApiError(message, response.status);
+      throw new PortfolioApiError(
+        publicApiErrorMessage(response.status),
+        response.status,
+      );
     }
 
     try {
       return (await response.json()) as T;
     } catch {
-      throw new PortfolioApiError("Portfolio API returned invalid JSON.", response.status);
+      throw new PortfolioApiError(
+        "We're having trouble loading this content. Please try again shortly.",
+        response.status,
+      );
     }
   } catch (error) {
     if (error instanceof PortfolioApiError) throw error;
     const message =
       signal?.aborted
         ? "Command cancelled."
-        : timedOut
-          ? "Portfolio API request timed out."
-          : "Portfolio API is unavailable.";
+        : publicApiErrorMessage();
     throw new PortfolioApiError(message);
   } finally {
     window.clearTimeout(timeout);

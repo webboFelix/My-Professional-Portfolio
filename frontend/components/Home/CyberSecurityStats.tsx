@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Cyber3DStats } from "@/components/Effects/Cyber3DStats";
+import { Skeleton } from "@/components/UI/Skeleton";
 import { getPortfolioStats, type PortfolioStats } from "@/lib/portfolio";
 import {
   Award,
@@ -13,7 +14,8 @@ import {
 
 export function CyberSecurityStats() {
   const [stats, setStats] = useState<PortfolioStats | null>(null);
-  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -21,10 +23,11 @@ export function CyberSecurityStats() {
       .then((result) => {
         if (active) setStats(result);
       })
-      .catch((loadError: unknown) => {
-        if (active) {
-          setError(loadError instanceof Error ? loadError.message : "Unable to load portfolio statistics.");
-        }
+      .catch(() => {
+        if (active) setHasError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -46,8 +49,10 @@ export function CyberSecurityStats() {
           Source: portfolio API
         </span>
       </div>
-      {error ? (
-        <p role="alert" className="font-mono text-xs text-red-300">{error}</p>
+      {hasError ? (
+        <p role="alert" className="font-mono text-xs text-red-300">
+          Portfolio insights are temporarily unavailable. Please try again shortly.
+        </p>
       ) : stats ? (
         <Cyber3DStats
           stats={[
@@ -58,8 +63,27 @@ export function CyberSecurityStats() {
             { label: "Videos", value: stats.videos, icon: <Video />, variant: "cyan" },
           ]}
         />
+      ) : loading ? (
+        <div
+          role="status"
+          aria-label="Loading portfolio statistics"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
+        >
+          {Array.from({ length: 5 }, (_, index) => (
+            <div
+              key={index}
+              className="rounded-lg border border-cyber-green/20 bg-black/50 p-3"
+            >
+              <Skeleton className="h-2 w-2/3" />
+              <Skeleton className="mt-3 h-7 w-1/3" />
+            </div>
+          ))}
+          <span className="sr-only">Loading verified portfolio counts…</span>
+        </div>
       ) : (
-        <p className="font-mono text-xs text-gray-500">Loading verified portfolio counts…</p>
+        <p className="font-mono text-xs text-gray-500">
+          Portfolio statistics are not available right now.
+        </p>
       )}
     </div>
   );

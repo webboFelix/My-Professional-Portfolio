@@ -12,7 +12,7 @@ interface PostsState {
 
 const initialState: PostsState = {
   items: [],
-  loading: false,
+  loading: true,
   error: null,
   lastFetched: null,
 };

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { publicApiErrorMessage } from "./publicApiError";
 
 const api = axios.create({
   baseURL: "",
@@ -7,6 +8,20 @@ const api = axios.create({
     "Content-Type": "application/json",
   },
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isCancel(error)) {
+      return Promise.reject(new Error("Request cancelled."));
+    }
+
+    const status = axios.isAxiosError(error)
+      ? error.response?.status
+      : undefined;
+    return Promise.reject(new Error(publicApiErrorMessage(status)));
+  },
+);
 
 export interface Post {
   id: string;

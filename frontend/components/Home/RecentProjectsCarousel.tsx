@@ -14,6 +14,7 @@ import {
   Play,
 } from "lucide-react";
 import { GlassCard } from "@/components/UI/GlassCard";
+import { Skeleton } from "@/components/UI/Skeleton";
 import { useProjects } from "@/lib/hooks/useProjects";
 import { truncateToWords } from "@/lib/utils/textTruncate";
 
@@ -29,7 +30,7 @@ export function RecentProjectsCarousel() {
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const errorMessage = typeof error === "string" ? error : "";
+  const hasError = Boolean(error);
 
   const recentProjects = useMemo(
     () =>
@@ -114,12 +115,29 @@ export function RecentProjectsCarousel() {
         onMouseLeave={() => setHovered(false)}
       >
         {loading ? (
-          <p className="py-8 text-center font-mono text-xs text-gray-500">
-            Loading public projects…
-          </p>
-        ) : errorMessage ? (
+          <div
+            role="status"
+            aria-label="Loading projects"
+            className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+          >
+            {Array.from({ length: 3 }, (_, index) => (
+              <article
+                key={index}
+                className="overflow-hidden rounded-md border border-cyber-green/20 bg-[#050b0e]"
+              >
+                <Skeleton className="h-24 rounded-none" />
+                <div className="space-y-2 p-3">
+                  <Skeleton className="h-3 w-3/4" />
+                  <Skeleton className="h-2 w-full" />
+                  <Skeleton className="h-2 w-2/3" />
+                </div>
+              </article>
+            ))}
+            <span className="sr-only">Loading public projects…</span>
+          </div>
+        ) : hasError ? (
           <p role="alert" className="py-8 text-center text-xs text-red-300">
-            {errorMessage}
+            Projects are temporarily unavailable. Please try again shortly.
           </p>
         ) : recentProjects.length ? (
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

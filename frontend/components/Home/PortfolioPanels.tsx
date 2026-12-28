@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { GlassCard } from "@/components/UI/GlassCard";
 import { RelativeTime } from "@/components/UI/RelativeTime";
+import { Skeleton } from "@/components/UI/Skeleton";
 import { usePosts } from "@/lib/hooks/usePosts";
 import { aboutBullets, focusAreas, profile, skillGroups, tools } from "@/lib/profile";
 import { truncateToWords } from "@/lib/utils/textTruncate";
@@ -104,14 +105,27 @@ export function AboutPreviewPanel() {
 
 export function RecentActivityPanel() {
   const { posts, loading, error } = usePosts();
-  const errorMessage = typeof error === "string" ? error : "";
+  const hasError = Boolean(error);
 
   return (
     <GlassCard title="Latest Activity" titleIcon="activity" glow="cyan" className="h-full">
       {loading ? (
-        <p className="font-mono text-xs text-gray-500">Loading published posts…</p>
-      ) : errorMessage ? (
-        <p role="alert" className="text-xs text-red-300">{errorMessage}</p>
+        <div role="status" aria-label="Loading recent activity" className="space-y-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className="flex gap-2 border-b border-white/5 pb-2">
+              <Skeleton className="mt-1 h-2 w-2 shrink-0 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3 w-3/4" />
+                <Skeleton className="h-2 w-1/2" />
+              </div>
+            </div>
+          ))}
+          <span className="sr-only">Loading published posts…</span>
+        </div>
+      ) : hasError ? (
+        <p role="alert" className="text-xs text-red-300">
+          Recent activity is temporarily unavailable. Please try again shortly.
+        </p>
       ) : posts.length ? (
         <ul className="space-y-2">
           {posts.slice(0, 4).map((post) => (

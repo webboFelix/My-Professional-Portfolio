@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Award, ExternalLink } from "lucide-react";
+import { Skeleton } from "@/components/UI/Skeleton";
 import {
   getPortfolioPage,
   type Certificate,
@@ -10,6 +11,7 @@ import {
 
 export function CertificatePreview() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -18,10 +20,11 @@ export function CertificatePreview() {
       .then((result) => {
         if (active) setCertificates(result.items);
       })
-      .catch((loadError: unknown) => {
-        if (active) {
-          setError(loadError instanceof Error ? loadError.message : "Unable to load certificates.");
-        }
+      .catch(() => {
+        if (active) setError("Certificates are temporarily unavailable. Please try again shortly.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -32,6 +35,19 @@ export function CertificatePreview() {
     <div>
       {error ? (
         <p role="alert" className="text-sm text-red-300">{error}</p>
+      ) : loading ? (
+        <div role="status" aria-label="Loading certificates" className="space-y-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <Skeleton className="h-8 w-8 shrink-0" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3 w-3/4" />
+                <Skeleton className="h-2 w-1/2" />
+              </div>
+            </div>
+          ))}
+          <span className="sr-only">Loading published certificates…</span>
+        </div>
       ) : certificates.length ? (
         <ul className="space-y-2">
           {certificates.map((certificate) => (
