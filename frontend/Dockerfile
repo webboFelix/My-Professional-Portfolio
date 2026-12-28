@@ -3,6 +3,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG BACKEND_API_URL
+ENV BACKEND_API_URL=${BACKEND_API_URL}
 RUN npm run build
 
 FROM node:20-alpine

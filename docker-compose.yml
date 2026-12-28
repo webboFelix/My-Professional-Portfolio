@@ -7,9 +7,10 @@ services:
       dockerfile: Dockerfile
     ports:
       - '4000:4000'
+    env_file:
+      - ./backend/.env
     environment:
       - PORT=4000
-      - CORS_ORIGIN=http://localhost:3000,http://localhost:5173
     volumes:
       - ./backend/data:/app/data
 
@@ -17,9 +18,9 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        BACKEND_API_URL: http://api:4000/api
     ports:
       - '3000:3000'
-    environment:
-      - NEXT_PUBLIC_API_URL=http://api:4000
     depends_on:
       - api

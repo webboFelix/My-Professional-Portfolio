@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { ThemeProvider } from "next-themes";
+import "highlight.js/styles/github-dark.css";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import { StatsProvider } from "@/components/providers/StatsProvider";
 import { AppShell } from "@/components/ui/AppShell";
 
 export const metadata: Metadata = {
   title: "Portfolio Admin",
-  description: "Manage posts, labs, projects, and videos",
+  description: "Manage portfolio posts, labs, projects, videos, and certifications",
 };
 
 export default function RootLayout({
@@ -16,19 +16,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth">
       <body>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          enableSystem={false}
-        >
-          <ToastProvider>
-            <StatsProvider>
-              <AppShell>{children}</AppShell>
-            </StatsProvider>
-          </ToastProvider>
-        </ThemeProvider>
+        <ToastProvider>
+          <StatsProvider>
+            <AppShell>{children}</AppShell>
+          </StatsProvider>
+        </ToastProvider>
       </body>
     </html>
   );

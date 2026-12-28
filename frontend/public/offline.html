@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#00ff9d" />
+    <title>Offline | My Portfolio</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        background: #050a0f;
+        color: #e5e7eb;
+      }
+
+      body {
+        box-sizing: border-box;
+        display: grid;
+        min-height: 100vh;
+        margin: 0;
+        padding: 1.5rem;
+        place-items: center;
+        background:
+          radial-gradient(ellipse at 50% 0%, #00ff9d12, transparent 55%),
+          #050a0f;
+        text-align: center;
+      }
+
+      main {
+        width: min(100%, 34rem);
+        border: 1px solid #00ff9d66;
+        border-radius: 0.5rem;
+        padding: clamp(1.5rem, 6vw, 3rem);
+      }
+
+      img {
+        width: 4rem;
+        height: 4rem;
+      }
+
+      h1 {
+        color: #00ff9d;
+        font-size: clamp(1.4rem, 5vw, 2rem);
+      }
+
+      p {
+        line-height: 1.7;
+      }
+
+      button {
+        margin-top: 0.75rem;
+        border: 1px solid #00ff9d;
+        border-radius: 0.25rem;
+        padding: 0.7rem 1rem;
+        background: transparent;
+        color: #00ff9d;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>You're offline</h1>
+      <p>
+        Live portfolio pages and content need a network connection. Reconnect
+        and try again; this app does not store private pages or documents for
+        offline use.
+      </p>
+      <button type="button" onclick="window.location.reload()">
+        Try again
+      </button>
+    </main>
+  </body>
+</html>

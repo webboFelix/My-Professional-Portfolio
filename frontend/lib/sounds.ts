@@ -1,20 +1,13 @@
 /**
  * Sound Effects Manager
- * Provides Web Audio API fallback for generating sounds if files are unavailable
+ * Generates interface sound effects with the Web Audio API.
  */
 
 export type SoundType = "click" | "navigate" | "success" | "error";
 
-const SOUND_FILES: Record<SoundType, string> = {
-  click: "/sounds/click.mp3",
-  navigate: "/sounds/navigate.mp3",
-  success: "/sounds/success.mp3",
-  error: "/sounds/error.mp3",
-};
-
 class SoundManager {
   private audioContext: AudioContext | null = null;
-  private audioElement: HTMLAudioElement | null = null;
+  private muted = false;
 
   private getAudioContext(): AudioContext {
     if (!this.audioContext) {
@@ -31,7 +24,7 @@ class SoundManager {
   private playBeep(
     frequency: number = 440,
     duration: number = 100,
-    type: SoundType = "click",
+    volume: number = 0.3,
   ) {
     try {
       const audioContext = this.getAudioContext();
@@ -44,7 +37,10 @@ class SoundManager {
       oscillator.frequency.value = frequency;
       oscillator.type = "sine";
 
-      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.setValueAtTime(
+        Math.max(0, Math.min(1, volume)),
+        audioContext.currentTime,
+      );
       gainNode.gain.exponentialRampToValueAtTime(
         0.01,
         audioContext.currentTime + duration / 1000,
@@ -61,49 +57,29 @@ class SoundManager {
    * Play a sound effect
    */
   playSound(soundType: SoundType, volume: number = 0.3): void {
-    try {
-      // Try to play from file first
-      if (!this.audioElement) {
-        this.audioElement = new Audio();
-      }
-
-      this.audioElement.volume = Math.max(0, Math.min(1, volume));
-      this.audioElement.src = SOUND_FILES[soundType];
-      this.audioElement.currentTime = 0;
-
-      const playPromise = this.audioElement.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          // If file playback fails, fall back to Web Audio API
-          this.playSoundFallback(soundType);
-        });
-      }
-    } catch (error) {
-      // If file playback fails, use Web Audio API fallback
-      this.playSoundFallback(soundType);
-    }
+    if (!this.muted) this.playSoundFallback(soundType, volume);
   }
 
   /**
    * Fallback: Generate sound effects using Web Audio API
    */
-  private playSoundFallback(soundType: SoundType): void {
+  private playSoundFallback(soundType: SoundType, volume: number): void {
     try {
       switch (soundType) {
         case "click":
-          this.playBeep(800, 50, soundType);
+          this.playBeep(800, 50, volume);
           break;
         case "navigate":
-          this.playBeep(600, 80, soundType);
-          setTimeout(() => this.playBeep(800, 80, soundType), 100);
+          this.playBeep(600, 80, volume);
+          setTimeout(() => this.playBeep(800, 80, volume), 100);
           break;
         case "success":
-          this.playBeep(523, 150, soundType);
-          setTimeout(() => this.playBeep(659, 150, soundType), 160);
+          this.playBeep(523, 150, volume);
+          setTimeout(() => this.playBeep(659, 150, volume), 160);
           break;
         case "error":
-          this.playBeep(300, 150, soundType);
-          setTimeout(() => this.playBeep(200, 150, soundType), 160);
+          this.playBeep(300, 150, volume);
+          setTimeout(() => this.playBeep(200, 150, volume), 160);
           break;
       }
     } catch (error) {
@@ -115,9 +91,7 @@ class SoundManager {
    * Disable all sounds
    */
   mute(): void {
-    if (this.audioElement) {
-      this.audioElement.volume = 0;
-    }
+    this.muted = true;
   }
 
   /**

@@ -2,144 +2,159 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
-import { site } from "@/lib/site";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { LockKeyhole, Shield } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { profile } from "@/lib/profile";
+import { portfolioNavigation } from "@/lib/navigation";
+import type { PortfolioHealthState, HealthState } from "@/lib/hooks/usePortfolioHealth";
 
-const nav = [
-  { href: "/home", label: "Home", icon: "⌂" },
-  { href: "/dashboard", label: "SOC Dashboard", icon: "◈" },
-  { href: "/projects", label: "Projects", icon: "▣" },
-  { href: "/labs", label: "Labs", icon: "⚗" },
-  { href: "/videos", label: "Videos", icon: "▶" },
-  { href: "/logs", label: "Live Logs", icon: "▤" },
-  { href: "/contact", label: "Contact", icon: "✉" },
-];
+function HealthLine({ label, state }: { label: string; state: HealthState }) {
+  const tone =
+    state === "online"
+      ? "text-cyber-green"
+      : state === "offline"
+        ? "text-red-300"
+        : "text-gray-500";
 
-export function Sidebar() {
+  return (
+    <div className="flex items-center justify-between gap-1">
+      <span>{label}</span>
+      <span className={cn("capitalize", tone)}>{state}</span>
+    </div>
+  );
+}
+
+export function Sidebar({ health }: { health: PortfolioHealthState }) {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(true);
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
     const saved = localStorage.getItem("sidebar-expanded");
-    if (saved !== null) {
-      setExpanded(JSON.parse(saved));
-    }
+    if (saved !== null) setExpanded(saved === "true");
   }, []);
 
   const handleToggle = () => {
-    const newState = !expanded;
-    setExpanded(newState);
-    localStorage.setItem("sidebar-expanded", JSON.stringify(newState));
+    const next = !expanded;
+    setExpanded(next);
+    localStorage.setItem("sidebar-expanded", String(next));
   };
-
-  if (!mounted) return null;
 
   return (
     <motion.aside
-      initial={{ width: 224 }}
-      animate={{ width: expanded ? 224 : 80 }}
+      initial={{ width: 144 }}
+      animate={{ width: expanded ? 144 : 56 }}
       transition={{ duration: 0.3, ease: "easeInOut" }}
-      className="hidden lg:flex flex-col border-r border-cyber-border bg-cyber-panel/50 backdrop-blur-sm relative group"
+      className="group sticky top-0 z-30 hidden h-screen shrink-0 self-start flex-col border-r border-cyber-green/20 bg-[#070d10]/95 backdrop-blur-sm lg:flex"
     >
-      {/* Header */}
-      <div className="border-b border-cyber-border p-4">
-        {expanded && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <p className="font-display text-xs tracking-[0.3em] text-cyber-cyan">
-              CYBERSECURITY OPS
-            </p>
-            <p className="font-mono text-lg text-cyber-green cyber-glow-text">
-              {site.brand}
-            </p>
-          </motion.div>
-        )}
-        {!expanded && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="text-center"
-          >
-            <p className="font-mono text-xs text-cyber-green cyber-glow-text">
-              {site.brand}
-            </p>
-          </motion.div>
+      <div className="border-b border-cyber-green/15 px-3 py-4">
+        {expanded ? (
+          <div className="flex items-center gap-2">
+            <div className="relative shrink-0 text-cyber-green">
+              <Shield size={29} strokeWidth={1.8} aria-hidden="true" />
+              <LockKeyhole className="absolute left-[9px] top-[8px]" size={11} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-mono text-[10px] font-bold uppercase text-cyber-green">
+                {profile.name}
+              </p>
+              <p className="font-mono text-[8px] leading-3 text-gray-500">
+                Cybersecurity Portfolio
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex justify-center text-cyber-green" aria-label={profile.name}>
+            <Shield size={26} aria-hidden="true" />
+          </div>
         )}
       </div>
 
-      {/* Navigation */}
-      <nav className="flex flex-1 flex-col gap-1 p-3">
-        {nav.map((item) => {
-          const active = pathname === item.href;
+      <nav
+        aria-label="Portfolio navigation"
+        className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-3"
+      >
+        {portfolioNavigation.map((item) => {
+          const active =
+            pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const Icon = item.icon;
           return (
-            <motion.div key={item.href}>
-              <Link
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 rounded px-3 py-2.5 font-mono text-sm transition-all justify-center lg:justify-start",
-                  expanded ? "w-full" : "w-14",
-                  active
-                    ? "bg-cyber-green/15 text-cyber-green border-l-2 border-cyber-green"
-                    : "text-gray-400 hover:bg-white/5 hover:text-cyber-cyan",
-                )}
-                title={!expanded ? item.label : undefined}
-              >
-                <span className="text-lg opacity-70 flex-shrink-0">
-                  {item.icon}
-                </span>
-                {expanded && <span className="truncate">{item.label}</span>}
-              </Link>
-            </motion.div>
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 rounded border border-transparent px-2 py-2 font-mono text-[10px] transition-colors",
+                expanded ? "w-full" : "w-10 justify-center",
+                active
+                  ? "border-l-2 border-l-cyber-green bg-cyber-green/10 font-semibold text-cyber-green"
+                  : "text-gray-400 hover:border-white/5 hover:bg-white/5 hover:text-cyber-green",
+              )}
+              title={!expanded ? item.label : undefined}
+            >
+              <Icon size={14} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+              {expanded && <span className="truncate">{item.label}</span>}
+            </Link>
           );
         })}
       </nav>
 
-      {/* Footer Status */}
-      <div className="border-t border-cyber-border p-3 font-mono text-[10px] text-gray-500">
-        {expanded && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <p>
-              STATUS: <span className="text-cyber-green">SECURE</span>
+      <div className="border-t border-cyber-green/15 px-3 py-3 font-mono text-[8px] text-gray-500">
+        {expanded ? (
+          <>
+            <p className="mb-1.5 flex items-center justify-between gap-1 text-[9px] uppercase tracking-wide text-gray-300">
+              System status
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  health.api === "online" && health.database === "online"
+                    ? "bg-cyber-green"
+                    : health.api === "offline" || health.database === "offline"
+                      ? "bg-red-400"
+                      : "bg-gray-500",
+                )}
+              />
             </p>
-            <p className="mt-1">NODE: {site.handle}</p>
-          </motion.div>
-        )}
-        {!expanded && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="text-center"
-          >
-            <p className="text-cyber-green">●</p>
-          </motion.div>
+            <div className="space-y-1">
+              <div className="flex justify-between gap-1">
+                <span>Frontend</span><span className="text-cyber-green">Online</span>
+              </div>
+              <HealthLine label="API" state={health.api} />
+              <HealthLine label="Database" state={health.database} />
+            </div>
+            <p className="mt-1.5 truncate text-gray-600">NODE: {profile.handle}</p>
+            <div className="mt-2 flex items-center gap-2 border-t border-cyber-green/10 pt-2">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-cyber-green/30 bg-cyber-green/10 text-cyber-green">
+                <Shield size={14} aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-[9px] text-gray-200">{profile.name}</p>
+                <p className="truncate text-[8px] text-gray-600">Public portfolio</p>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="text-center text-cyber-green" title={`API ${health.api}; database ${health.database}`}>
+            ●
+          </div>
         )}
       </div>
 
-      {/* Toggle Button */}
       <motion.button
+        type="button"
         onClick={handleToggle}
-        className="absolute -right-3 top-6 z-50 bg-cyber-green/80 hover:bg-cyber-green text-black rounded-full p-1.5 transition-colors opacity-0 group-hover:opacity-100"
+        className="absolute -right-3 top-6 z-50 rounded-full bg-cyber-green/80 p-1.5 text-black opacity-0 transition-colors hover:bg-cyber-green group-hover:opacity-100 focus:opacity-100"
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
         title={expanded ? "Collapse sidebar" : "Expand sidebar"}
+        aria-label={expanded ? "Collapse navigation" : "Expand navigation"}
       >
         <motion.span
           animate={{ rotate: expanded ? 0 : 180 }}
           transition={{ duration: 0.3 }}
           className="inline-block"
+          aria-hidden="true"
         >
           ◀
         </motion.span>

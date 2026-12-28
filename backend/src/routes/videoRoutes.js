@@ -14,7 +14,7 @@ const router = express.Router();
 router.get("/", getVideos);
 router.get("/id/:id", getVideoById);
 router.get("/:slug", getVideoBySlug);
-router.post("/", upload.single("video"), createVideo); // file optional — JSON body also accepted
+router.post("/", upload.single("video"), createVideo);
 router.put("/:id", updateVideo);
 router.delete("/:id", deleteVideo);
 

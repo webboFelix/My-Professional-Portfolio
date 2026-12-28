@@ -6,16 +6,23 @@ import { RelativeTime } from '@/components/UI/RelativeTime';
 
 interface ActivityFeedProps {
   labs: Lab[];
+  status: 'loading' | 'ready' | 'error';
 }
 
-export function ActivityFeed({ labs }: ActivityFeedProps) {
+export function ActivityFeed({ labs, status }: ActivityFeedProps) {
   const active = labs.filter((l) => l.status === 'active').slice(0, 5);
 
   return (
     <GlassCard title="Active Labs Feed" glow="cyan">
       <ul className="space-y-3">
-        {active.length === 0 ? (
-          <li className="font-mono text-sm text-gray-500">No active labs — start the API backend.</li>
+        {status === 'loading' ? (
+          <li className="font-mono text-sm text-gray-500">Loading active labs…</li>
+        ) : status === 'error' ? (
+          <li role="status" className="font-mono text-sm text-cyber-red">
+            Unable to load active labs. Check the API connection and try again.
+          </li>
+        ) : active.length === 0 ? (
+          <li className="font-mono text-sm text-gray-500">No active labs are available.</li>
         ) : (
           active.map((lab) => (
             <li key={lab.id} className="flex items-start gap-3 border-b border-cyber-border/50 pb-3 last:border-0">

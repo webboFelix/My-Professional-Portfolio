@@ -8,10 +8,7 @@ import {
 
 const router = express.Router();
 
-// Public route – anyone can send a message
 router.post("/", createContact);
-
-// Admin routes
 router.get("/", getContacts);
 router.put("/:id/read", markAsRead);
 router.delete("/:id", deleteContact);

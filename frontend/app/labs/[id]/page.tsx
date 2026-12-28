@@ -9,6 +9,11 @@ import { GlassCard } from "@/components/UI/GlassCard";
 import { Matrix3D } from "@/components/Effects/Matrix3D";
 import { GlitchEffect } from "@/components/Effects/GlitchEffect";
 import { RelativeTime } from "@/components/UI/RelativeTime";
+import { DocumentViewer } from "@/components/UI/DocumentViewer";
+import {
+  getDocumentExtension,
+  isPresentationDocument,
+} from "@/lib/document";
 
 const difficultyColors: Record<string, { bg: string; text: string }> = {
   easy: { bg: "bg-green-500/20", text: "text-green-400" },
@@ -21,12 +26,24 @@ export default function LabDetailPage({ params }: { params: { id: string } }) {
   const { lab, loading, error } = useLabById(params.id);
   const [markdownContent, setMarkdownContent] = useState<string>("");
   const [loadingMarkdown, setLoadingMarkdown] = useState(false);
+  const writeUpExtension = getDocumentExtension(lab?.writeUp || "");
 
   useEffect(() => {
     if (lab?.published && lab.writeUp) {
+      if (
+        writeUpExtension === "pdf" ||
+        isPresentationDocument(writeUpExtension)
+      ) {
+        setMarkdownContent("");
+        setLoadingMarkdown(false);
+        return;
+      }
       setLoadingMarkdown(true);
       fetch(lab.writeUp)
-        .then((res) => res.text())
+        .then((res) => {
+          if (!res.ok) throw new Error("Unable to load Markdown content.");
+          return res.text();
+        })
         .then((content) => setMarkdownContent(content))
         .catch((err) => {
           console.error("Failed to load markdown:", err);
@@ -37,7 +54,7 @@ export default function LabDetailPage({ params }: { params: { id: string } }) {
       setMarkdownContent("");
       setLoadingMarkdown(false);
     }
-  }, [lab]);
+  }, [lab, writeUpExtension]);
 
   if (loading) {
     return (
@@ -203,7 +220,7 @@ export default function LabDetailPage({ params }: { params: { id: string } }) {
           )}
 
           {/* Write-up Content */}
-          {(markdownContent || !lab.published) && (
+          {(lab.writeUp || markdownContent || !lab.published) && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -229,7 +246,18 @@ export default function LabDetailPage({ params }: { params: { id: string } }) {
                 </GlassCard>
               ) : (
                 <GlassCard>
-                  <MarkdownRenderer content={markdownContent} />
+                  {lab.writeUp &&
+                  (writeUpExtension === "pdf" ||
+                    isPresentationDocument(writeUpExtension)) ? (
+                    <DocumentViewer
+                      title={lab.title}
+                      url={lab.writeUp}
+                      previewUrl={lab.writeUpPreview}
+                      extension={writeUpExtension}
+                    />
+                  ) : (
+                    <MarkdownRenderer content={markdownContent} />
+                  )}
                 </GlassCard>
               )}
             </motion.div>

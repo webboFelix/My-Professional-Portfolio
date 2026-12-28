@@ -1,39 +1,79 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { GridBackground } from "@/components/UI/GridBackground";
 import { CyberFrame } from "@/components/Layout/CyberFrame";
 import { Sidebar } from "@/components/Layout/Sidebar";
 import { Navbar } from "@/components/Layout/Navbar";
 import { Footer } from "@/components/Layout/Footer";
-import { AccessGuard } from "@/components/Layout/AccessGuard";
-
-const FULLSCREEN_ROUTES = ["/", "/gate"];
+import { TerminalStatusBar } from "@/components/Layout/TerminalStatusBar";
+import { PwaManager } from "@/components/PWA/PwaManager";
+import { CommandLine } from "@/components/Terminal/CommandLine";
+import { usePortfolioHealth } from "@/lib/hooks/usePortfolioHealth";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const fullscreen = FULLSCREEN_ROUTES.includes(pathname);
+  const [terminalOpen, setTerminalOpen] = useState(false);
+  const health = usePortfolioHealth();
 
-  if (fullscreen) {
-    return <>{children}</>;
-  }
+  useEffect(() => {
+    if (!terminalOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setTerminalOpen(false);
+    };
+    const focusTimer = window.setTimeout(
+      () => document.getElementById("portfolio-terminal-input")?.focus(),
+      0,
+    );
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [terminalOpen]);
 
   return (
     <>
       <GridBackground />
       <CyberFrame>
-        <AccessGuard>
-          <div className="relative z-10 flex min-h-screen flex-col overflow-x-hidden">
-            <div className="flex flex-1 overflow-x-hidden">
-              <Sidebar />
-              <div className="flex flex-1 flex-col overflow-x-hidden">
-                <Navbar />
-                <main className="flex-1 overflow-x-hidden">{children}</main>
-              </div>
+        <div className="relative z-10 flex min-h-screen flex-col overflow-x-hidden">
+          <div className="flex flex-1 overflow-x-hidden">
+            <Sidebar health={health} />
+            <div className="flex flex-1 flex-col overflow-x-hidden">
+              <TerminalStatusBar
+                health={health}
+                onOpenTerminal={() => setTerminalOpen(true)}
+              />
+              <Navbar onOpenTerminal={() => setTerminalOpen(true)} />
+              <main className="flex-1 overflow-x-hidden">{children}</main>
             </div>
-            <Footer />
           </div>
-        </AccessGuard>
+          <Footer />
+          <PwaManager />
+        </div>
+        {terminalOpen && (
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Interactive portfolio terminal"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setTerminalOpen(false);
+            }}
+          >
+            <div className="relative w-full max-w-5xl">
+              <button
+                type="button"
+                onClick={() => setTerminalOpen(false)}
+                className="mb-2 ml-auto flex items-center gap-2 rounded border border-white/15 bg-black/70 px-3 py-1.5 font-mono text-xs text-gray-300 hover:border-cyber-green/50 hover:text-cyber-green"
+                aria-label="Close terminal dialog"
+              >
+                Close <X size={14} aria-hidden="true" />
+              </button>
+              <CommandLine />
+            </div>
+          </div>
+        )}
       </CyberFrame>
     </>
   );

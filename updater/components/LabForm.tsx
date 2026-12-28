@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { slugify } from "@/lib/utils";
 import CloudinaryUpload from "./CloudinaryUpload";
-import { Input, Textarea, Select, Checkbox } from "./ui/Input";
-import { Button } from "./ui/Button";
+import { Input, Select, Checkbox } from "./ui/Input";
 import { FormSection } from "./ui/FormSection";
+import { MarkdownEditor } from "./ui/MarkdownEditor";
 import { useToast } from "./providers/ToastProvider";
 import { useStats } from "./providers/StatsProvider";
-import { BookOpen, Calendar, Zap, FileText, ImageIcon } from "lucide-react";
+import { BookOpen, Zap, FileText, ImageIcon } from "lucide-react";
 
 interface LabFormProps {
   initialData?: Record<string, unknown>;
@@ -30,6 +30,8 @@ export default function LabForm({ initialData, id }: LabFormProps) {
       (initialData?.date as string)?.split("T")[0] ||
       new Date().toISOString().split("T")[0],
     writeUp: (initialData?.writeUp as string) || "",
+    writeUpPreview: (initialData?.writeUpPreview as string) || "",
+    content: (initialData?.content as string) || "",
     difficulty: (initialData?.difficulty as string) || "Easy",
     platform: (initialData?.platform as string) || "HTB",
     tags: initialData?.tags ? (initialData.tags as string[]).join(", ") : "",
@@ -173,16 +175,34 @@ export default function LabForm({ initialData, id }: LabFormProps) {
 
         <FormSection
           title="Write-up Content"
-          description="Upload markdown writeup file"
+          description="Upload a Markdown, PDF or PowerPoint write-up"
           icon={FileText}
         >
           <CloudinaryUpload
-            resourceType="markdown"
+            resourceType="writeup"
             initialPreview={formData.writeUp ? "writeup.md" : undefined}
-            onUpload={(url) =>
-              setFormData((prev) => ({ ...prev, writeUp: url }))
+            onUpload={(url, _publicId, _duration, _thumbnail, document) =>
+              setFormData((prev) => ({
+                ...prev,
+                writeUp: url,
+                writeUpPreview: url ? document?.previewUrl || url : "",
+              }))
             }
-            label="Upload Markdown File"
+            label="Upload Write-up"
+          />
+        </FormSection>
+
+        <FormSection
+          title="Inline Markdown"
+          description="Use editable Markdown when you do not attach a write-up file"
+          icon={FileText}
+        >
+          <MarkdownEditor
+            label="Lab content"
+            value={formData.content}
+            onChange={(content) =>
+              setFormData((previous) => ({ ...previous, content }))
+            }
           />
         </FormSection>
 

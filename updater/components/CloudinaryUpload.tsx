@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import {
-  Upload,
   X,
   FileVideo,
-  Image,
+  Image as ImageIcon,
   Loader2,
   FileText,
   CheckCircle,
@@ -18,8 +17,9 @@ interface CloudinaryUploadProps {
     publicId?: string,
     duration?: number,
     thumbnail?: string,
+    document?: { previewUrl: string; extension: string; size: number },
   ) => void;
-  resourceType: "image" | "video" | "markdown";
+  resourceType: "image" | "video" | "markdown" | "document" | "writeup";
   label?: string;
   initialPreview?: string;
 }
@@ -31,16 +31,25 @@ export default function CloudinaryUpload({
   initialPreview,
 }: CloudinaryUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const callbackRef = useRef(onUpload);
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<string | null>(initialPreview || null);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [selectedFile, setSelectedFile] = useState<{
+    name: string;
+    size: number;
+  } | null>(null);
   const [uploadData, setUploadData] = useState<{
     url: string;
     publicId?: string;
     duration?: number;
     thumbnail?: string;
+    previewUrl?: string;
+    extension?: string;
+    size?: number;
   } | null>(null);
 
   // Keep callback ref up to date
@@ -49,12 +58,7 @@ export default function CloudinaryUpload({
   }, [onUpload]);
 
   const uploadFile = async (file: File) => {
-    console.log(
-      "uploadFile called with:",
-      file.name,
-      "resourceType:",
-      resourceType,
-    );
+    if (uploading) return;
 
     if (resourceType === "image" && !file.type.startsWith("image/")) {
       setError("Please select an image file");
@@ -64,13 +68,33 @@ export default function CloudinaryUpload({
       setError("Please select a video file");
       return;
     }
-    if (resourceType === "markdown" && !file.name.endsWith(".md")) {
-      setError("Please select a markdown (.md) file");
+    const extension = file.name.split(".").pop()?.toLowerCase() || "";
+    if (
+      (resourceType === "markdown" && extension !== "md") ||
+      (["document", "writeup"].includes(resourceType) &&
+        !["md", "pdf", "ppt", "pptx"].includes(extension))
+    ) {
+      setError(
+        ["document", "writeup"].includes(resourceType)
+          ? "Choose a .md, .pdf, .ppt or .pptx file."
+          : "Please select a Markdown (.md) file.",
+      );
+      return;
+    }
+    const maxDocumentSize =
+      Number(process.env.NEXT_PUBLIC_DOCUMENT_MAX_FILE_SIZE_MB) || 25;
+    if (
+      ["document", "writeup"].includes(resourceType) &&
+      file.size > maxDocumentSize * 1024 * 1024
+    ) {
+      setError(`Files must be ${maxDocumentSize} MB or smaller.`);
       return;
     }
 
     setUploading(true);
     setError(null);
+    setProgress(0);
+    setSelectedFile({ name: file.name, size: file.size });
 
     const formData = new FormData();
     if (resourceType === "image") {
@@ -79,22 +103,31 @@ export default function CloudinaryUpload({
       formData.append("video", file);
     } else if (resourceType === "markdown") {
       formData.append("markdown", file);
+    } else if (resourceType === "document" || resourceType === "writeup") {
+      formData.append("file", file);
     }
 
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     try {
-      const endpoint = `${process.env.NEXT_PUBLIC_API_URL}/upload/${resourceType}`;
-      console.log("Uploading to endpoint:", endpoint);
-
+      const endpoint =
+        resourceType === "document"
+          ? "/api/upload/documents"
+          : resourceType === "writeup"
+            ? "/api/upload/writeup"
+            : `/api/upload/${resourceType}`;
       const response = await axios.post(endpoint, formData, {
         headers: { "Content-Type": "multipart/form-data" },
         timeout: 120000,
+        signal: controller.signal,
+        onUploadProgress: (event) => {
+          const total = event.total || file.size;
+          setProgress(Math.min(100, Math.round((event.loaded / total) * 100)));
+        },
       });
+      const { url, publicId, previewUrl } = response.data;
 
-      console.log("Upload response:", response.data);
-      const { url, publicId } = response.data;
-
-      // Set preview based on resource type
-      if (resourceType === "markdown") {
+      if (["markdown", "document", "writeup"].includes(resourceType)) {
         setPreview(file.name);
       } else {
         setPreview(url);
@@ -106,6 +139,9 @@ export default function CloudinaryUpload({
         publicId,
         duration: response.data.duration,
         thumbnail: response.data.thumbnailUrl,
+        previewUrl,
+        extension,
+        size: file.size,
       };
       setUploadData(data);
 
@@ -114,65 +150,79 @@ export default function CloudinaryUpload({
         fileInputRef.current.value = "";
       }
 
-      // Call callback after a brief delay to let UI update
-      setTimeout(() => {
-        callbackRef.current(
-          data.url,
-          data.publicId,
-          data.duration,
-          data.thumbnail,
-        );
-      }, 100);
+      callbackRef.current(
+        data.url,
+        data.publicId,
+        data.duration,
+        data.thumbnail,
+        ["document", "writeup"].includes(resourceType)
+          ? { previewUrl: data.previewUrl || data.url, extension, size: file.size }
+          : undefined,
+      );
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: string } } };
+      if (axios.isCancel(err) || (err as { code?: string }).code === "ERR_CANCELED") {
+        setError("Upload cancelled.");
+        return;
+      }
+      const axiosErr = err as {
+        response?: { data?: { error?: string } };
+        code?: string;
+      };
       const msg =
         axiosErr.response?.data?.error || "Upload failed. Check backend.";
       setError(msg);
-      console.error("Upload error details:", err);
     } finally {
+      abortControllerRef.current = null;
       setUploading(false);
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    console.log("File selected:", file);
     if (file) {
-      console.log("Uploading file:", file.name, "Type:", file.type);
       uploadFile(file);
     }
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    console.log("File dropped");
     setDragOver(false);
     const file = e.dataTransfer.files?.[0];
-    console.log("Dropped file:", file?.name);
     if (file) uploadFile(file);
   };
 
   const clear = () => {
-    console.log("Clearing upload");
+    abortControllerRef.current?.abort();
     setPreview(null);
     setError(null);
     setUploadData(null);
+    setSelectedFile(null);
+    setProgress(0);
     callbackRef.current("");
   };
+
+  const formatSize = (size: number) =>
+    size < 1024 * 1024
+      ? `${(size / 1024).toFixed(0)} KB`
+      : `${(size / (1024 * 1024)).toFixed(2)} MB`;
 
   const getAccept = () => {
     if (resourceType === "image") return "image/*";
     if (resourceType === "video") return "video/*";
     if (resourceType === "markdown") return ".md,text/markdown";
+    if (resourceType === "document" || resourceType === "writeup")
+      return ".md,.pdf,.ppt,.pptx,text/markdown,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation";
     return "";
   };
 
   const getIcon = () => {
     if (resourceType === "image")
-      return <Image size={40} className="text-gray-500" />;
+      return <ImageIcon size={40} className="text-gray-500" aria-hidden="true" />;
     if (resourceType === "video")
       return <FileVideo size={40} className="text-gray-500" />;
     if (resourceType === "markdown")
+      return <FileText size={40} className="text-gray-500" />;
+    if (resourceType === "document" || resourceType === "writeup")
       return <FileText size={40} className="text-gray-500" />;
     return null;
   };
@@ -181,6 +231,8 @@ export default function CloudinaryUpload({
     if (resourceType === "image") return "PNG, JPG, WebP";
     if (resourceType === "video") return "MP4, WebM, MOV";
     if (resourceType === "markdown") return "Markdown (.md) files only";
+    if (resourceType === "document" || resourceType === "writeup")
+      return "Markdown, PDF and PowerPoint (.md, .pdf, .ppt, .pptx) · max 25 MB";
     return "";
   };
 
@@ -225,7 +277,12 @@ export default function CloudinaryUpload({
               {uploadData && (
                 <div className="mt-2 flex items-center gap-2 rounded-lg bg-green-500/20 px-4 py-2 text-green-400">
                   <CheckCircle size={20} />
-                  <span className="text-sm font-medium">Upload successful</span>
+                  <span className="text-sm font-medium">
+                    Upload successful
+                    {uploadData.extension
+                      ? ` · .${uploadData.extension} · ${formatSize(uploadData.size || 0)}`
+                      : ""}
+                  </span>
                 </div>
               )}
             </div>
@@ -256,15 +313,43 @@ export default function CloudinaryUpload({
               <div className="text-center">
                 <p className="text-sm font-medium text-gray-300">
                   {uploading
-                    ? "Uploading to Cloudinary..."
+                    ? `Uploading ${selectedFile?.name || "file"}...`
                     : `Drop ${resourceType} here or click to browse`}
                 </p>
-                <p className="mt-1 text-xs text-gray-500">{getPreviewText()}</p>
+                <p className="mt-1 text-xs text-gray-500">
+                  {selectedFile && uploading
+                    ? `${formatSize(selectedFile.size)} · ${progress}%`
+                    : getPreviewText()}
+                </p>
+                {uploading && (
+                  <div
+                    className="mt-3 h-2 w-64 max-w-full overflow-hidden rounded-full bg-white/10"
+                    role="progressbar"
+                    aria-label="Upload progress"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progress}
+                  >
+                    <div
+                      className="h-full rounded-full bg-cyan-400 transition-all"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </label>
         )}
       </div>
+      {uploading && (
+        <button
+          type="button"
+          onClick={() => abortControllerRef.current?.abort()}
+          className="rounded-lg border border-red-500/30 px-3 py-2 text-xs font-medium text-red-300 transition hover:bg-red-500/10"
+        >
+          Cancel upload
+        </button>
+      )}
       {error && <p className="text-sm font-medium text-red-400">{error}</p>}
     </div>
   );

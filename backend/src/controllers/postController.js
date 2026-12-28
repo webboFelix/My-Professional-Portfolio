@@ -1,82 +1,66 @@
-import { databases, DATABASE_ID, ID } from "../config/appwrite.js";
-import { listCollection, findBySlug, Query } from "../utils/appwriteQueries.js";
-
-const COLLECTION_ID = "posts";
+import {
+  createRecord,
+  deleteRecord,
+  getRecordById,
+  getRecordBySlug,
+  listRecords,
+  updateRecord,
+} from "../db/contentRepository.js";
+import { respondWithApiError } from "../utils/apiError.js";
 
 export const getPosts = async (req, res) => {
   try {
-    const queries =
-      req.query.all === "true" ? [] : [Query.equal("published", true)];
-    const documents = await listCollection(COLLECTION_ID, queries);
-    res.json(documents);
+    res.json(await listRecords("posts", { includeDrafts: req.query.all === "true" }));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "retrieve posts");
   }
 };
 
 export const getPostById = async (req, res) => {
   try {
-    const doc = await databases.getDocument(
-      DATABASE_ID,
-      COLLECTION_ID,
-      req.params.id,
-    );
-    res.json(doc);
+    const record = await getRecordById("posts", req.params.id);
+    if (!record) return res.status(404).json({ error: "Post not found." });
+    res.json(record);
   } catch (err) {
-    res.status(404).json({ error: "Post not found" });
+    respondWithApiError(res, err, "retrieve post");
   }
 };
 
 export const getPostBySlug = async (req, res) => {
   try {
-    const post = await findBySlug(COLLECTION_ID, req.params.slug);
-    if (!post) return res.status(404).json({ error: "Post not found" });
+    const post = await getRecordBySlug("posts", req.params.slug);
+    if (!post) return res.status(404).json({ error: "Post not found." });
     res.json(post);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "retrieve post");
   }
 };
 
 export const createPost = async (req, res) => {
   try {
-    console.log(
-      "📝 Creating post with body:",
-      JSON.stringify(req.body, null, 2),
-    );
-    const doc = await databases.createDocument(
-      DATABASE_ID,
-      COLLECTION_ID,
-      ID.unique(),
-      req.body,
-    );
-    console.log("✅ Post created:", doc.$id);
-    res.status(201).json(doc);
+    const record = await createRecord("posts", req.body);
+    res.status(201).json(record);
   } catch (err) {
-    console.error("❌ Error creating post:", err.message);
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "create post");
   }
 };
 
 export const updatePost = async (req, res) => {
   try {
-    const { id } = req.params;
-    const doc = await databases.updateDocument(
-      DATABASE_ID,
-      COLLECTION_ID,
-      id,
-      req.body,
-    );
-    res.json(doc);
+    const record = await updateRecord("posts", req.params.id, req.body);
+    if (!record) return res.status(404).json({ error: "Post not found." });
+    res.json(record);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "update post");
   }
 };
 
 export const deletePost = async (req, res) => {
   try {
-    await databases.deleteDocument(DATABASE_ID, COLLECTION_ID, req.params.id);
-    res.status(204).send();
+    const deleted = await deleteRecord("posts", req.params.id);
+    if (!deleted) return res.status(404).json({ error: "Post not found." });
+    res.status(204).end();
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "delete post");
   }
 };

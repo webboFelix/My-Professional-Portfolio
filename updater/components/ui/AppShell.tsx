@@ -7,14 +7,28 @@ import { AppBackground } from "@/components/ui/AppBackground";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
     <div className="relative min-h-screen text-gray-100">
       <AppBackground />
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-      <div className="lg:ml-72">
-        <main className="min-h-screen px-4 pb-12 pt-4 sm:px-8 lg:px-12 lg:pb-16">
-          <TopBar onMenuClick={() => setSidebarOpen(true)} />
+      <Sidebar
+        open={sidebarOpen}
+        collapsed={sidebarCollapsed}
+        onClose={() => setSidebarOpen(false)}
+        onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
+      />
+      <div
+        className={`app-main transition-[padding] duration-300 ${
+          sidebarCollapsed ? "lg:pl-[78px]" : "lg:pl-40"
+        }`}
+      >
+        <main className="min-h-screen px-4 pb-10 sm:px-6 lg:px-5">
+          <TopBar
+            onMenuClick={() => setSidebarOpen(true)}
+            onToggleSidebar={() => setSidebarCollapsed((value) => !value)}
+            sidebarCollapsed={sidebarCollapsed}
+          />
           <div className="app-content animate-fade-in">{children}</div>
         </main>
       </div>

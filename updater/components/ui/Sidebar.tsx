@@ -8,9 +8,14 @@ import {
   FlaskConical,
   FolderKanban,
   Video,
+  Files,
   Mail,
   Shield,
   X,
+  ChevronLeft,
+  ChevronRight,
+  ChartNoAxesCombined,
+  Award,
 } from "lucide-react";
 import { useStats } from "@/components/providers/StatsProvider";
 
@@ -41,21 +46,47 @@ const navItems = [
     countKey: "videos" as const,
   },
   {
+    href: "/certifications",
+    label: "Certifications",
+    icon: Award,
+    countKey: null,
+  },
+  {
+    href: "/documents",
+    label: "Documents",
+    icon: Files,
+    countKey: null,
+  },
+  {
     href: "/contacts",
     label: "Messages",
     icon: Mail,
-    countKey: "contacts" as const,
+    countKey: null,
+    showUnread: true,
+  },
+  {
+    href: "/analytics",
+    label: "Analytics",
+    icon: ChartNoAxesCombined,
+    countKey: null,
   },
 ];
 
 interface SidebarProps {
   open: boolean;
+  collapsed: boolean;
   onClose: () => void;
+  onToggleCollapsed: () => void;
 }
 
-export function Sidebar({ open, onClose }: SidebarProps) {
+export function Sidebar({
+  open,
+  collapsed,
+  onClose,
+  onToggleCollapsed,
+}: SidebarProps) {
   const pathname = usePathname();
-  const { stats, loading } = useStats();
+  const { stats, loading, unreadContacts } = useStats();
 
   return (
     <>
@@ -67,56 +98,94 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       )}
 
       <aside
-        className={`fixed left-0 top-0 z-40 flex h-screen w-72 flex-col border-r border-white/10 bg-[#09111d]/95 shadow-2xl shadow-black/30 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`app-sidebar fixed left-0 top-0 z-40 flex h-dvh flex-col border-r border-white/10 bg-[#07101e]/95 shadow-2xl shadow-black/30 backdrop-blur-xl transition-all duration-300 lg:translate-x-0 ${
+          collapsed ? "w-[78px]" : "w-64 lg:w-40"
+        } ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400 shadow-lg shadow-cyan-500/20">
-              <Shield size={18} className="text-white" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-white">Portfolio</p>
-              <p className="text-xs text-gray-500">Admin Console</p>
-            </div>
+        <div
+          className={`flex min-h-[76px] items-center border-b border-white/[0.07] ${
+            collapsed
+              ? "justify-center px-3"
+              : "justify-between px-5 lg:px-2"
+          }`}
+        >
+          <div className={`flex min-w-0 items-center ${collapsed ? "" : "gap-3"}`}>
+            <Link
+              href="/"
+              onClick={onClose}
+              className="flex min-w-0 items-center gap-3"
+              aria-label={collapsed ? "Portfolio dashboard" : undefined}
+            >
+              <div className="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-cyan-100">
+                <Shield size={19} />
+              </div>
+              {!collapsed && (
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold tracking-tight text-white">
+                    Priv<span className="text-cyan-300">Portfolio</span>
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-slate-500">
+                    CONTENT WORKSPACE
+                  </p>
+                </div>
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close navigation"
+              className="ml-auto rounded-lg p-1.5 text-gray-500 hover:bg-white/5 hover:text-white lg:hidden"
+            >
+              <X size={18} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-gray-500 hover:bg-white/5 hover:text-white lg:hidden"
-          >
-            <X size={18} />
-          </button>
         </div>
 
-        <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-6">
-          {navItems.map(({ href, label, icon: Icon, countKey }) => {
+        <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
+          {!collapsed && (
+            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-600">
+              Workspace
+            </p>
+          )}
+          {navItems.map(({ href, label, icon: Icon, countKey, showUnread }) => {
             const active =
               href === "/" ? pathname === "/" : pathname.startsWith(href);
-            const count = countKey ? stats[countKey] : null;
+            const count = showUnread
+              ? unreadContacts
+              : countKey
+                ? stats[countKey]
+                : null;
+            const showCount = showUnread
+              ? unreadContacts !== null && unreadContacts > 0
+              : Boolean(countKey && !loading);
 
             return (
               <Link
                 key={href}
                 href={href}
                 onClick={onClose}
-                className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-3 text-sm font-medium transition-all ${
+                title={collapsed ? label : undefined}
+                aria-current={active ? "page" : undefined}
+                className={`sidebar-link group flex min-h-11 items-center rounded-xl text-[13px] font-medium transition-all ${
+                  collapsed
+                    ? "justify-center px-2"
+                    : "justify-between px-3"
+                } ${
                   active
-                    ? "bg-cyan-500/10 text-cyan-400 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.2)]"
-                    : "text-gray-400 hover:bg-white/5 hover:text-gray-200"
+                    ? "is-active bg-cyan-400/[0.11] text-cyan-200"
+                    : "text-slate-400 hover:bg-white/[0.045] hover:text-slate-100"
                 }`}
               >
-                <span className="flex items-center gap-3">
+                <span className="flex min-w-0 items-center gap-3">
                   <Icon size={18} />
-                  {label}
+                  {!collapsed && <span className="truncate">{label}</span>}
                 </span>
-                {countKey && !loading && (
+                {showCount && !collapsed && (
                   <span
-                    className={`min-w-[1.25rem] rounded-full px-1.5 py-0.5 text-center text-[10px] font-semibold ${
+                    className={`min-w-[1.35rem] rounded-full px-1.5 py-0.5 text-center text-[10px] font-semibold ${
                       active
-                        ? "bg-cyan-500/20 text-cyan-300"
-                        : "bg-white/5 text-gray-500"
+                        ? "bg-cyan-300/15 text-cyan-100"
+                        : "bg-white/[0.06] text-slate-500"
                     }`}
                   >
                     {count}
@@ -127,11 +196,29 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           })}
         </nav>
 
-        <div className="border-t border-white/10 px-5 py-5">
-          <p className="text-xs text-gray-600">Cyber Portfolio CMS</p>
-          <p className="mt-1 text-[10px] text-gray-700">
-            v1.0 · Appwrite + Cloudinary
-          </p>
+        <div className="border-t border-white/[0.07] p-3">
+          {!collapsed ? (
+            <div className="sidebar-status rounded-xl px-3 py-3">
+              <div className="flex items-center gap-2 text-xs font-medium text-emerald-300">
+                <span className="status-dot bg-emerald-400" />
+                Workspace active
+              </div>
+              <p className="mt-2 text-[10px] text-slate-500">v1.0 · Turso + Cloudinary</p>
+            </div>
+          ) : (
+            <div className="flex justify-center py-3" title="Workspace active">
+              <span className="status-dot bg-emerald-400" />
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            className="mt-2 hidden min-h-10 w-full items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/[0.05] hover:text-white lg:flex"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+          </button>
         </div>
       </aside>
     </>

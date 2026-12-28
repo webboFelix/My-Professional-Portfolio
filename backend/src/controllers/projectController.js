@@ -1,79 +1,61 @@
-import { databases, DATABASE_ID, ID } from "../config/appwrite.js";
-import { listCollection } from "../utils/appwriteQueries.js";
-
-const COLLECTION_ID = "projects";
+import {
+  createRecord,
+  deleteRecord,
+  getRecordById,
+  listRecords,
+  updateRecord,
+} from "../db/contentRepository.js";
+import { normalizeDate } from "../utils/normalize.js";
+import { respondWithApiError } from "../utils/apiError.js";
 
 export const getProjects = async (req, res) => {
   try {
-    const documents = await listCollection(COLLECTION_ID);
-    res.json(documents);
+    res.json(await listRecords("projects"));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "retrieve projects");
   }
 };
 
 export const getProjectById = async (req, res) => {
   try {
-    const doc = await databases.getDocument(
-      DATABASE_ID,
-      COLLECTION_ID,
-      req.params.id,
-    );
-    res.json(doc);
+    const record = await getRecordById("projects", req.params.id);
+    if (!record) return res.status(404).json({ error: "Project not found." });
+    res.json(record);
   } catch (err) {
-    res.status(404).json({ error: "Project not found" });
+    respondWithApiError(res, err, "retrieve project");
   }
 };
 
 export const createProject = async (req, res) => {
   try {
-    console.log(
-      "📋 Creating project with body:",
-      JSON.stringify(req.body, null, 2),
-    );
-    const data = {
+    const record = await createRecord("projects", {
       ...req.body,
-      date: req.body.date?.includes("T")
-        ? req.body.date
-        : new Date(`${req.body.date}T00:00:00.000Z`).toISOString(),
-    };
-    const doc = await databases.createDocument(
-      DATABASE_ID,
-      COLLECTION_ID,
-      ID.unique(),
-      data,
-    );
-    console.log("✅ Project created:", doc.$id);
-    res.status(201).json(doc);
+      date: normalizeDate(req.body.date),
+    });
+    res.status(201).json(record);
   } catch (err) {
-    console.error("❌ Error creating project:", err.message);
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "create project");
   }
 };
 
 export const updateProject = async (req, res) => {
   try {
     const data = { ...req.body };
-    if (data.date && !data.date.includes("T")) {
-      data.date = new Date(`${data.date}T00:00:00.000Z`).toISOString();
-    }
-    const doc = await databases.updateDocument(
-      DATABASE_ID,
-      COLLECTION_ID,
-      req.params.id,
-      data,
-    );
-    res.json(doc);
+    if (data.date) data.date = normalizeDate(data.date);
+    const record = await updateRecord("projects", req.params.id, data);
+    if (!record) return res.status(404).json({ error: "Project not found." });
+    res.json(record);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "update project");
   }
 };
 
 export const deleteProject = async (req, res) => {
   try {
-    await databases.deleteDocument(DATABASE_ID, COLLECTION_ID, req.params.id);
-    res.status(204).send();
+    const deleted = await deleteRecord("projects", req.params.id);
+    if (!deleted) return res.status(404).json({ error: "Project not found." });
+    res.status(204).end();
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "delete project");
   }
 };

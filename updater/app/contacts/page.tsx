@@ -7,13 +7,15 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
-import { SearchInput } from "@/components/ui/SearchInput";
+import {
+  ManagementToolbar,
+  Pagination,
+} from "@/components/ui/ManagementControls";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/providers/ToastProvider";
 import { useStats } from "@/components/providers/StatsProvider";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
-import { newestFirst } from "@/lib/utils";
 import { RelativeTime } from "@/components/ui/RelativeTime";
 
 interface Contact {
@@ -25,10 +27,16 @@ interface Contact {
   read: boolean;
 }
 
+const pageSize = 6;
+
 export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const [page, setPage] = useState(1);
   const { toast } = useToast();
   const { refresh } = useStats();
   const { target, deleting, setDeleting, open, close } =
@@ -37,36 +45,64 @@ export default function ContactsPage() {
   const fetchContacts = async () => {
     try {
       const res = await api.get("/contacts");
-      setContacts(newestFirst(res.data));
+      setContacts(res.data);
+      setLoadError(false);
     } catch {
-      setContacts([]);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchContacts();
+    let active = true;
+    const loadInitialContacts = async () => {
+      try {
+        const res = await api.get("/contacts");
+        if (active) {
+          setContacts(res.data);
+          setLoadError(false);
+        }
+      } catch {
+        if (active) setLoadError(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void loadInitialContacts();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim();
-    if (!q) return contacts;
-    return contacts.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q) ||
-        c.message.toLowerCase().includes(q),
-    );
-  }, [contacts, search]);
+    const query = search.toLowerCase().trim();
+    return contacts
+      .filter(
+        (contact) =>
+          (!query ||
+            contact.name.toLowerCase().includes(query) ||
+            contact.email.toLowerCase().includes(query) ||
+            contact.message.toLowerCase().includes(query)) &&
+          (status === "all" ||
+            (status === "unread" ? !contact.read : contact.read)),
+      )
+      .sort((left, right) => {
+        const difference =
+          new Date(left.date).getTime() - new Date(right.date).getTime();
+        return sort === "newest" ? -difference : difference;
+      });
+  }, [contacts, search, sort, status]);
 
-  const unread = contacts.filter((c) => !c.read).length;
+  const unread = contacts.filter((contact) => !contact.read).length;
+  const visibleContacts = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const totalPages = Math.ceil(filtered.length / pageSize);
 
   const markAsRead = async (id: string) => {
     try {
       await api.put(`/contacts/${id}/read`);
       toast("Marked as read");
-      fetchContacts();
+      void fetchContacts();
       refresh();
     } catch {
       toast("Failed to update message", "error");
@@ -80,7 +116,7 @@ export default function ContactsPage() {
       await api.delete(`/contacts/${target.$id}`);
       toast("Message deleted");
       close();
-      fetchContacts();
+      void fetchContacts();
       refresh();
     } catch {
       toast("Failed to delete message", "error");
@@ -93,41 +129,61 @@ export default function ContactsPage() {
     <div>
       <PageHeader
         title="Messages"
-        description={
-          unread > 0
-            ? `${unread} unread message${unread > 1 ? "s" : ""}`
-            : "Contact form submissions"
-        }
+        description="Contact form submissions from your portfolio"
       />
 
-      {!loading && contacts.length > 0 && (
-        <div className="mb-6">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder="Search messages..."
-          />
+      {loadError && (
+        <div role="alert" className="mb-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-sm text-rose-200">
+          Messages could not be loaded from the API. Try again when the backend is available.
         </div>
+      )}
+
+      {!loading && contacts.length > 0 && (
+        <>
+          <div className="page-metrics mb-4">
+            <div className="page-metric"><p className="text-[10px] uppercase tracking-[0.15em] text-slate-500">All messages</p><p className="mt-2 text-xl font-semibold text-white">{contacts.length}</p></div>
+            <div className="page-metric"><p className="text-[10px] uppercase tracking-[0.15em] text-slate-500">Unread</p><p className="mt-2 text-xl font-semibold text-cyan-300">{unread}</p></div>
+            <div className="page-metric"><p className="text-[10px] uppercase tracking-[0.15em] text-slate-500">Read</p><p className="mt-2 text-xl font-semibold text-slate-200">{contacts.length - unread}</p></div>
+          </div>
+          <ManagementToolbar
+            search={search}
+            onSearch={(value) => { setSearch(value); setPage(1); }}
+            searchPlaceholder="Search sender, email, or message..."
+            status={status}
+            onStatusChange={(value) => { setStatus(value); setPage(1); }}
+            statusOptions={[
+              { value: "all", label: "All messages" },
+              { value: "unread", label: "Unread" },
+              { value: "read", label: "Read" },
+            ]}
+            sort={sort}
+            onSortChange={(value) => { setSort(value); setPage(1); }}
+            resultCount={filtered.length}
+            totalCount={contacts.length}
+          />
+        </>
       )}
 
       {loading ? (
         <LoadingSkeleton rows={3} />
+      ) : loadError ? (
+        <EmptyState title="Messages are unavailable" description="The API request failed. Your saved messages have not been changed." />
       ) : contacts.length === 0 ? (
         <EmptyState
           title="No messages yet"
           description="Messages from your portfolio contact form will appear here"
         />
       ) : filtered.length === 0 ? (
-        <EmptyState title="No matches" description={`Nothing found for "${search}"`} />
+        <EmptyState title="No matches" description={`Nothing found for "${search}" with the selected filters.`} />
       ) : (
-        <div className="space-y-3">
-          {filtered.map((contact) => (
-            <div
+        <div className="mt-4 space-y-3">
+          {visibleContacts.map((contact) => (
+            <article
               key={contact.$id}
-              className={`rounded-xl border p-5 transition ${
+              className={`rounded-xl border p-4 transition sm:p-5 ${
                 contact.read
-                  ? "border-white/5 bg-white/[0.02]"
-                  : "border-cyan-500/20 bg-cyan-500/[0.03]"
+                  ? "border-white/[0.07] bg-slate-900/55"
+                  : "border-cyan-500/20 bg-cyan-500/[0.035]"
               }`}
             >
               <div className="flex items-start justify-between gap-4">
@@ -136,28 +192,20 @@ export default function ContactsPage() {
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5">
                       <Mail size={16} className="text-gray-400" />
                     </div>
-                    <div>
-                      <h3 className="font-semibold text-white">
-                        {contact.name}
-                      </h3>
-                      <a
-                        href={`mailto:${contact.email}`}
-                        className="text-sm text-cyan-400 hover:underline"
-                      >
+                    <div className="min-w-0">
+                      <h2 className="truncate font-semibold text-white">{contact.name}</h2>
+                      <a href={`mailto:${contact.email}`} className="break-all text-sm text-cyan-400 hover:underline">
                         {contact.email}
                       </a>
                     </div>
-                    {!contact.read && <Badge variant="info">New</Badge>}
+                    {!contact.read && <Badge variant="info">Unread</Badge>}
                   </div>
-                  <RelativeTime
-                    date={contact.date}
-                    className="mt-1 text-xs text-gray-600"
-                  />
+                  <RelativeTime date={contact.date} className="mt-2 text-xs text-gray-500" />
                   <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-gray-300">
                     {contact.message}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-2">
+                <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
                   {!contact.read && (
                     <Button
                       variant="secondary"
@@ -165,20 +213,31 @@ export default function ContactsPage() {
                       className="!px-3 !py-1.5 text-xs"
                     >
                       <Check size={14} />
-                      Mark Read
+                      <span className="hidden sm:inline">Mark read</span>
                     </Button>
                   )}
                   <button
+                    type="button"
                     onClick={() => open(contact)}
+                    aria-label={`Delete message from ${contact.name}`}
                     className="rounded-lg p-2 text-gray-400 transition hover:bg-red-500/10 hover:text-red-400"
                   >
                     <Trash2 size={16} />
                   </button>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
+      )}
+
+      {!loading && !loadError && filtered.length > 0 && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalItems={filtered.length}
+          onPageChange={setPage}
+        />
       )}
 
       <ConfirmDialog

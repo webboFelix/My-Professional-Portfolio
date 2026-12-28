@@ -45,7 +45,7 @@ export const fetchVideos = createAsyncThunk(
       }
 
       // If not in cache, fetch from backend
-      const response = await api.get<any[]>("/api/videos?all=true");
+      const response = await api.get<any[]>("/api/videos");
       const normalized = response.data.map(normalizeVideo);
 
       // Save to cache

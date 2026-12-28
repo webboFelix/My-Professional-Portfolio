@@ -26,6 +26,7 @@ function normalizeLab(raw: any): Lab {
     title: raw.title,
     description: raw.description || raw.content || "",
     writeUp: raw.writeUp || "",
+    writeUpPreview: raw.writeUpPreview || "",
     difficulty: raw.difficulty || "Medium",
     category: raw.category || raw.platform || "General",
     status: raw.status || (raw.published ? "active" : "draft"),
@@ -48,7 +49,7 @@ export const fetchLabs = createAsyncThunk(
       }
 
       // If not in cache, fetch from backend
-      const response = await api.get<any[]>("/api/labs?all=true");
+      const response = await api.get<any[]>("/api/labs");
       const normalized = response.data.map(normalizeLab);
 
       // Save to cache

@@ -36,11 +36,12 @@ export function Card({
             <Icon size={18} />
           </div>
         </div>
-        {value === 0 ? (
-          <p className="mt-3 text-sm text-gray-600">{emptyMessage}</p>
-        ) : (
-          <p className="mt-3 text-4xl font-bold text-white">{value}</p>
-        )}
+        <p className="mt-3 text-3xl font-bold tracking-tight text-white">
+          {value.toLocaleString()}
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          {value === 0 ? emptyMessage : `${value === 1 ? "record" : "records"} in collection`}
+        </p>
       </div>
     </Link>
   );

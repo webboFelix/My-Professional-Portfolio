@@ -1,72 +1,71 @@
-import { databases, DATABASE_ID, ID } from "../config/appwrite.js";
-import { listCollection } from "../utils/appwriteQueries.js";
 import { sendContactEmail } from "../config/email.js";
-
-const COLLECTION_ID = "contacts";
+import {
+  createRecord,
+  deleteRecord,
+  listRecords,
+  updateRecord,
+} from "../db/contentRepository.js";
+import { respondWithApiError } from "../utils/apiError.js";
 
 export const createContact = async (req, res) => {
   try {
     const { name, email, message } = req.body;
 
-    // Validate required fields
-    if (!name || !email || !message) {
-      return res.status(400).json({ error: "Missing required fields" });
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      name.trim().length > 256 ||
+      typeof email !== "string" ||
+      email.length > 256 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      typeof message !== "string" ||
+      !message.trim() ||
+      message.length > 5000
+    ) {
+      return res.status(400).json({ error: "Provide a valid name, email and message." });
     }
 
-    const data = {
-      ...req.body,
+    await createRecord("contacts", {
+      name: name.trim(),
+      email: email.trim(),
+      message: message.trim(),
       date: new Date().toISOString(),
       read: false,
-    };
-
-    // Save to database
-    await databases.createDocument(
-      DATABASE_ID,
-      COLLECTION_ID,
-      ID.unique(),
-      data,
-    );
-
-    // Send email (don't await, let it happen in background)
-    sendContactEmail(name, email, message).catch((error) => {
-      console.error("Failed to send email:", error);
     });
 
-    // Return success immediately
+    void sendContactEmail(name.trim(), email.trim(), message.trim()).catch(() => {
+      console.error("Contact email delivery failed.");
+    });
     return res.status(201).json({ message: "Message sent successfully" });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return respondWithApiError(res, err, "save contact message");
   }
 };
 
 export const getContacts = async (req, res) => {
   try {
-    const documents = await listCollection(COLLECTION_ID);
-    res.json(documents);
+    res.json(await listRecords("contacts"));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "retrieve contact messages");
   }
 };
 
 export const markAsRead = async (req, res) => {
   try {
-    const doc = await databases.updateDocument(
-      DATABASE_ID,
-      COLLECTION_ID,
-      req.params.id,
-      { read: true },
-    );
-    res.json(doc);
+    const record = await updateRecord("contacts", req.params.id, { read: true });
+    if (!record) return res.status(404).json({ error: "Contact message not found." });
+    res.json(record);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "update contact message");
   }
 };
 
 export const deleteContact = async (req, res) => {
   try {
-    await databases.deleteDocument(DATABASE_ID, COLLECTION_ID, req.params.id);
-    res.status(204).send();
+    const deleted = await deleteRecord("contacts", req.params.id);
+    if (!deleted) return res.status(404).json({ error: "Contact message not found." });
+    res.status(204).end();
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    respondWithApiError(res, err, "delete contact message");
   }
 };

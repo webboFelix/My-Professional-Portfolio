@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import api from "@/lib/api";
+import type { Lab } from "@/lib/api";
 import { StatsPanel } from "./components/StatsPanel";
 import { ActivityFeed } from "./components/ActivityFeed";
 import { SkillRadar } from "./components/SkillRadar";
@@ -11,17 +13,40 @@ import { RegionalThreatChart } from "./components/RegionalThreatChart";
 import { ThreatLevel } from "./components/ThreatLevel";
 import { Matrix3D } from "@/components/Effects/Matrix3D";
 
-async function getLabs() {
-  try {
-    const response = await api.get("/api/labs?all=true");
-    return response.data || [];
-  } catch {
-    return [];
-  }
-}
+export default function DashboardPage() {
+  const [labs, setLabs] = useState<Lab[]>([]);
+  const [labsStatus, setLabsStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
 
-export default async function DashboardPage() {
-  const labs = await getLabs();
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadLabs = async () => {
+      try {
+        const response = await api.get<Lab[]>("/api/labs");
+        if (!Array.isArray(response.data)) {
+          throw new Error("The labs API returned an invalid response.");
+        }
+
+        if (!cancelled) {
+          setLabs(response.data);
+          setLabsStatus("ready");
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Failed to load dashboard labs.", error);
+          setLabsStatus("error");
+        }
+      }
+    };
+
+    void loadLabs();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="relative min-h-screen">
@@ -67,7 +92,7 @@ export default async function DashboardPage() {
 
         {/* Activity feed */}
         <div>
-          <ActivityFeed labs={labs} />
+          <ActivityFeed labs={labs} status={labsStatus} />
         </div>
       </div>
     </div>

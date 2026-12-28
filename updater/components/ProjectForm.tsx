@@ -5,11 +5,10 @@ import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import CloudinaryUpload from "./CloudinaryUpload";
 import { Input, Textarea } from "./ui/Input";
-import { Button } from "./ui/Button";
 import { FormSection } from "./ui/FormSection";
 import { useToast } from "./providers/ToastProvider";
 import { useStats } from "./providers/StatsProvider";
-import { Briefcase, Code2, Link2, ImageIcon } from "lucide-react";
+import { Briefcase, Link2, ImageIcon } from "lucide-react";
 
 interface ProjectFormProps {
   initialData?: Record<string, unknown>;
@@ -24,7 +23,9 @@ export default function ProjectForm({ initialData, id }: ProjectFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     title: (initialData?.title as string) || "",
+    description: (initialData?.description as string) || "",
     writeUp: (initialData?.writeUp as string) || "",
+    writeUpPreview: (initialData?.writeUpPreview as string) || "",
     githubLink: (initialData?.githubLink as string) || "",
     liveLink: (initialData?.liveLink as string) || "",
     technologies: initialData?.technologies
@@ -91,7 +92,7 @@ export default function ProjectForm({ initialData, id }: ProjectFormProps) {
 
         <FormSection
           title="Project Overview"
-          description="Title, writeup file, and date"
+          description="Title, write-up file, and date"
           icon={Briefcase}
         >
           <Input
@@ -102,13 +103,25 @@ export default function ProjectForm({ initialData, id }: ProjectFormProps) {
             required
             placeholder="My awesome project"
           />
+          <Textarea
+            label="Description"
+            name="description"
+            rows={4}
+            value={formData.description}
+            onChange={handleChange}
+            placeholder="Summarize what the project does and the problem it solves."
+          />
           <CloudinaryUpload
-            resourceType="markdown"
+            resourceType="writeup"
             initialPreview={formData.writeUp ? "writeup.md" : undefined}
-            onUpload={(url) =>
-              setFormData((prev) => ({ ...prev, writeUp: url }))
+            onUpload={(url, _publicId, _duration, _thumbnail, document) =>
+              setFormData((prev) => ({
+                ...prev,
+                writeUp: url,
+                writeUpPreview: url ? document?.previewUrl || url : "",
+              }))
             }
-            label="Upload Project Write-up (Markdown)"
+            label="Upload Project Write-up"
           />
           <Input
             label="Date"

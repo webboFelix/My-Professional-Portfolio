@@ -8,7 +8,10 @@ const CACHE_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 interface CacheData<T> {
   data: T;
   timestamp: number;
+  version: number;
 }
+
+const CACHE_VERSION = 2;
 
 /**
  * Get cached data from localStorage with expiry check
@@ -26,10 +29,10 @@ export function getFromCache<T>(
     const cached = localStorage.getItem(key);
     if (!cached) return null;
 
-    const { data, timestamp } = JSON.parse(cached) as CacheData<T>;
+    const { data, timestamp, version } = JSON.parse(cached) as CacheData<T>;
     const isExpired = Date.now() - timestamp > expiryMs;
 
-    if (isExpired) {
+    if (version !== CACHE_VERSION || isExpired) {
       localStorage.removeItem(key);
       return null;
     }
@@ -53,6 +56,7 @@ export function saveToCache<T>(key: string, data: T): void {
     const cacheData: CacheData<T> = {
       data,
       timestamp: Date.now(),
+      version: CACHE_VERSION,
     };
     localStorage.setItem(key, JSON.stringify(cacheData));
   } catch (error) {

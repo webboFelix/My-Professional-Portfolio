@@ -1,14 +1,15 @@
-import { getCollectionTotal } from "../utils/appwriteQueries.js";
+import { countRecords } from "../db/contentRepository.js";
 
 export const getStats = async (req, res) => {
   try {
     const collections = ["posts", "labs", "projects", "videos", "contacts"];
-    const stats = {};
-    for (const col of collections) {
-      stats[col] = await getCollectionTotal(col);
-    }
+    const counts = await Promise.all(collections.map((col) => countRecords(col)));
+    const stats = Object.fromEntries(
+      collections.map((collection, index) => [collection, counts[index]]),
+    );
     res.json(stats);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(`Retrieve stats failed (${err?.code || err?.name || "unknown error"}).`);
+    res.status(500).json({ error: "Unable to retrieve statistics." });
   }
 };

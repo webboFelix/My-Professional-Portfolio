@@ -12,6 +12,7 @@ The frontend now implements intelligent caching with Redux to minimize backend r
 - If cached data exists and hasn't expired (5 minutes), it returns immediately **without** calling the backend
 - If cache is expired or missing, it fetches from the backend and updates the cache
 - All data is stored in Redux for runtime state management
+- Cache entries are versioned; older entries are discarded so the first fetch after the Turso migration reaches the API.
 
 ### 2. **Cache Storage**
 
@@ -27,7 +28,8 @@ Each cache entry includes:
 ```typescript
 {
   data: T[],           // The actual data
-  timestamp: number    // When it was cached (milliseconds)
+  timestamp: number,   // When it was cached (milliseconds)
+  version: number      // Cache schema version
 }
 ```
 

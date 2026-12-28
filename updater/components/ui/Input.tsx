@@ -1,4 +1,4 @@
-import { InputHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { InputHTMLAttributes, TextareaHTMLAttributes, useId } from "react";
 
 interface FieldProps {
   label: string;
@@ -9,14 +9,18 @@ export function Input({
   label,
   hint,
   className = "",
+  id,
   ...props
 }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
+  const generatedId = useId();
+  const fieldId = id || generatedId;
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-gray-200 transition">
+      <label htmlFor={fieldId} className="block text-sm font-medium text-gray-200 transition">
         {label}
       </label>
       <input
+        id={fieldId}
         className={`control-input w-full text-sm shadow-sm placeholder:text-slate-600 ${className}`}
         {...props}
       />
@@ -29,14 +33,18 @@ export function Textarea({
   label,
   hint,
   className = "",
+  id,
   ...props
 }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const generatedId = useId();
+  const fieldId = id || generatedId;
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-gray-200 transition">
+      <label htmlFor={fieldId} className="block text-sm font-medium text-gray-200 transition">
         {label}
       </label>
       <textarea
+        id={fieldId}
         className={`control-input w-full min-h-28 text-sm shadow-sm placeholder:text-slate-600 ${className}`}
         {...props}
       />
@@ -49,14 +57,18 @@ export function Select({
   label,
   children,
   className = "",
+  id,
   ...props
 }: FieldProps & React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const generatedId = useId();
+  const fieldId = id || generatedId;
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-gray-200 transition">
+      <label htmlFor={fieldId} className="block text-sm font-medium text-gray-200 transition">
         {label}
       </label>
       <select
+        id={fieldId}
         className={`control-input w-full text-sm shadow-sm ${className}`}
         {...props}
       >

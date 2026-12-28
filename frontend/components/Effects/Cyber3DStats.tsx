@@ -2,12 +2,13 @@
 
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 interface CyberStatProps {
   label: string;
   value: string | number;
   unit?: string;
-  icon: string;
+  icon: ReactNode;
   variant: "green" | "cyan" | "amber";
 }
 
@@ -36,21 +37,29 @@ function CyberStat({ label, value, unit, icon, variant }: CyberStatProps) {
   useEffect(() => {
     const numValue =
       typeof value === "number" ? value : parseInt(value as string);
-    if (!isNaN(numValue)) {
-      const interval = setInterval(() => {
-        setAnimatedValue((prev) => {
-          const next = prev + numValue / 50;
-          return next >= numValue ? numValue : next;
-        });
-      }, 20);
-      return () => clearInterval(interval);
+    if (!Number.isFinite(numValue)) return;
+    if (numValue === 0) {
+      setAnimatedValue(0);
+      return;
     }
+
+    const interval = setInterval(() => {
+      setAnimatedValue((prev) => {
+        const next = prev + numValue / 50;
+        if (next >= numValue) {
+          clearInterval(interval);
+          return numValue;
+        }
+        return next;
+      });
+    }, 20);
+    return () => clearInterval(interval);
   }, [value]);
 
   return (
     <motion.div
       whileHover={{ y: -5, scale: 1.05 }}
-      className={`group relative overflow-hidden rounded-lg border ${colors.border} ${colors.glow} bg-gradient-to-br from-black/80 to-black/50 p-4 backdrop-blur-md transition-all`}
+      className={`group relative overflow-hidden rounded-lg border ${colors.border} ${colors.glow} bg-gradient-to-br from-black/80 to-black/50 p-3 backdrop-blur-md transition-all`}
     >
       {/* Animated background bars */}
       <div className="absolute inset-0 opacity-0 group-hover:opacity-20 transition-opacity">
@@ -78,9 +87,7 @@ function CyberStat({ label, value, unit, icon, variant }: CyberStatProps) {
               {label}
             </p>
             <div className="mt-2 flex items-baseline gap-1">
-              <span
-                className={`font-display text-3xl font-bold ${colors.text}`}
-              >
+              <span className={`font-display text-2xl font-bold ${colors.text}`}>
                 {typeof animatedValue === "number"
                   ? Math.floor(animatedValue)
                   : value}
@@ -88,7 +95,7 @@ function CyberStat({ label, value, unit, icon, variant }: CyberStatProps) {
               {unit && <span className="text-xs text-gray-600">{unit}</span>}
             </div>
           </div>
-          <span className="text-2xl">{icon}</span>
+          <span className={`text-xl ${colors.text}`}>{icon}</span>
         </div>
 
         {/* Scan line effect */}
@@ -117,7 +124,7 @@ export function Cyber3DStats({ stats }: Cyber3DStatsProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
+      className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
     >
       {stats.map((stat) => (
         <CyberStat key={stat.label} {...stat} />

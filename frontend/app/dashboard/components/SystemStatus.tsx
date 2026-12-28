@@ -14,9 +14,19 @@ export function SystemStatus() {
   const [online, setOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/api/health`)
-      .then((r) => r.ok && setOnline(true))
-      .catch(() => setOnline(false));
+    let active = true;
+    fetch('/api/stats')
+      .then((response) => {
+        if (!response.ok) throw new Error('API health check failed.');
+        if (active) setOnline(true);
+      })
+      .catch(() => {
+        if (active) setOnline(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (

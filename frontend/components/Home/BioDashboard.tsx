@@ -12,7 +12,6 @@ import {
   skillGroups,
   focusAreas,
   tools,
-  githubStats,
 } from "@/lib/profile";
 import { site } from "@/lib/site";
 import { fadeInUp } from "@/lib/animations";
@@ -174,26 +173,15 @@ export function BioDashboard() {
           </ul>
         </GlassCard>
 
-        <GlassCard title="GitHub Stats" glow="cyan">
-          <div className="grid grid-cols-2 gap-3 font-mono text-sm">
-            <p>
-              Repos:{" "}
-              <span className="text-cyber-green">
-                {githubStats.repositories}
-              </span>
-            </p>
-            <p>
-              Projects:{" "}
-              <span className="text-cyber-green">{githubStats.projects}</span>
-            </p>
-            <p>
-              Commits:{" "}
-              <span className="text-cyber-green">{githubStats.commits}</span>
-            </p>
-            <p>
-              Stars:{" "}
-              <span className="text-cyber-green">{githubStats.stars}</span>
-            </p>
+        <GlassCard title="Professional Profiles" glow="cyan">
+          <div className="space-y-3 font-mono text-sm">
+            <p className="text-gray-400">Location: <span className="text-cyber-green">{profile.location}</span></p>
+            <a href={profile.github} target="_blank" rel="noopener noreferrer" className="block text-cyan-300 hover:text-cyber-green">
+              GitHub ↗
+            </a>
+            <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="block text-cyan-300 hover:text-cyber-green">
+              LinkedIn ↗
+            </a>
           </div>
         </GlassCard>
       </div>

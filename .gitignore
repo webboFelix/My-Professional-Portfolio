@@ -5,6 +5,8 @@ build/
 .env
 .env.local
 .env.*.local
+backend/.env.migration
+backend/migration-reports/
 *.log
 .DS_Store
 Thumbs.db

@@ -9,6 +9,11 @@ import { GlassCard } from "@/components/UI/GlassCard";
 import { Matrix3D } from "@/components/Effects/Matrix3D";
 import { GlitchEffect } from "@/components/Effects/GlitchEffect";
 import { RelativeTime } from "@/components/UI/RelativeTime";
+import { DocumentViewer } from "@/components/UI/DocumentViewer";
+import {
+  getDocumentExtension,
+  isPresentationDocument,
+} from "@/lib/document";
 
 export default function PostDetailPage({
   params,
@@ -18,12 +23,24 @@ export default function PostDetailPage({
   const { post, loading, error } = usePostBySlug(params.slug);
   const [markdownContent, setMarkdownContent] = useState<string>("");
   const [loadingMarkdown, setLoadingMarkdown] = useState(false);
+  const writeUpExtension = getDocumentExtension(post?.writeUp || "");
 
   useEffect(() => {
     if (post?.published && post.writeUp) {
+      if (
+        writeUpExtension === "pdf" ||
+        isPresentationDocument(writeUpExtension)
+      ) {
+        setMarkdownContent("");
+        setLoadingMarkdown(false);
+        return;
+      }
       setLoadingMarkdown(true);
       fetch(post.writeUp)
-        .then((res) => res.text())
+        .then((res) => {
+          if (!res.ok) throw new Error("Unable to load Markdown content.");
+          return res.text();
+        })
         .then((content) => setMarkdownContent(content))
         .catch((err) => {
           console.error("Failed to load markdown:", err);
@@ -37,7 +54,7 @@ export default function PostDetailPage({
       setMarkdownContent("");
       setLoadingMarkdown(false);
     }
-  }, [post]);
+  }, [post, writeUpExtension]);
 
   if (loading) {
     return (
@@ -192,7 +209,18 @@ export default function PostDetailPage({
               </GlassCard>
             ) : (
               <GlassCard>
-                <MarkdownRenderer content={markdownContent} />
+                {post.writeUp &&
+                (writeUpExtension === "pdf" ||
+                  isPresentationDocument(writeUpExtension)) ? (
+                  <DocumentViewer
+                    title={post.title}
+                    url={post.writeUp}
+                    previewUrl={post.writeUpPreview}
+                    extension={writeUpExtension}
+                  />
+                ) : (
+                  <MarkdownRenderer content={markdownContent} />
+                )}
               </GlassCard>
             )}
           </motion.div>

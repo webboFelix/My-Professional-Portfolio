@@ -82,10 +82,3 @@ export const tools = [
   "Python",
   "AWS",
 ];
-
-export const githubStats = {
-  repositories: "15+",
-  projects: "10+",
-  commits: "250+",
-  stars: "50+",
-};

@@ -28,6 +28,7 @@ function normalizePost(raw: any): Post {
     excerpt: raw.excerpt || raw.description || "",
     content: raw.content || "",
     writeUp: raw.writeUp || "",
+    writeUpPreview: raw.writeUpPreview || "",
     tags: raw.tags || [],
     publishedAt: raw.date || raw.publishedAt || new Date().toISOString(),
     published: raw.published === true,
@@ -47,7 +48,7 @@ export const fetchPosts = createAsyncThunk(
       }
 
       // If not in cache, fetch from backend
-      const response = await api.get<any[]>("/api/posts?all=true");
+      const response = await api.get<any[]>("/api/posts");
       const normalized = response.data.map(normalizePost);
 
       // Save to cache

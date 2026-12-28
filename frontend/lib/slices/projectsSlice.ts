@@ -26,6 +26,7 @@ function normalizeProject(raw: any): Project {
     title: raw.title,
     description: raw.description,
     writeUp: raw.writeUp || "",
+    writeUpPreview: raw.writeUpPreview || "",
     techStack: raw.technologies || raw.techStack || [],
     githubUrl: raw.githubLink || raw.githubUrl,
     liveUrl: raw.liveLink || raw.liveUrl,
@@ -47,7 +48,7 @@ export const fetchProjects = createAsyncThunk(
       }
 
       // If not in cache, fetch from backend
-      const response = await api.get<any[]>("/api/projects?all=true");
+      const response = await api.get<any[]>("/api/projects");
       const normalized = response.data.map(normalizeProject);
 
       // Save to cache

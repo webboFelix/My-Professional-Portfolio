@@ -6,8 +6,8 @@ import api from "@/lib/api";
 import { slugify } from "@/lib/utils";
 import CloudinaryUpload from "./CloudinaryUpload";
 import { Input, Textarea, Checkbox } from "./ui/Input";
-import { Button } from "./ui/Button";
 import { FormSection } from "./ui/FormSection";
+import { MarkdownEditor } from "./ui/MarkdownEditor";
 import { useToast } from "./providers/ToastProvider";
 import { useStats } from "./providers/StatsProvider";
 import { FileText, ImageIcon } from "lucide-react";
@@ -25,6 +25,8 @@ export default function PostForm({ initialData, id }: PostFormProps) {
     title: (initialData?.title as string) || "",
     slug: (initialData?.slug as string) || "",
     writeUp: (initialData?.writeUp as string) || "",
+    writeUpPreview: (initialData?.writeUpPreview as string) || "",
+    content: (initialData?.content as string) || "",
     excerpt: (initialData?.excerpt as string) || "",
     wordCount: (initialData?.wordCount as number) || 0,
     readTime: (initialData?.readTime as number) || 0,
@@ -126,14 +128,20 @@ export default function PostForm({ initialData, id }: PostFormProps) {
 
         <FormSection
           title="Write-up Content"
-          description="Upload markdown file with your content"
+          description="Upload a Markdown, PDF or PowerPoint write-up"
           icon={FileText}
         >
           <CloudinaryUpload
-            resourceType="markdown"
+            resourceType="writeup"
             initialPreview={form.writeUp ? "writeup.md" : undefined}
-            onUpload={(url) => setForm((prev) => ({ ...prev, writeUp: url }))}
-            label="Upload Markdown File"
+            onUpload={(url, _publicId, _duration, _thumbnail, document) =>
+              setForm((prev) => ({
+                ...prev,
+                writeUp: url,
+                writeUpPreview: url ? document?.previewUrl || url : "",
+              }))
+            }
+            label="Upload Write-up"
           />
           <div className="grid grid-cols-2 gap-5">
             <Input
@@ -158,6 +166,20 @@ export default function PostForm({ initialData, id }: PostFormProps) {
             onChange={handleChange}
             placeholder="hacking, ctf, writeup"
             hint="Comma-separated"
+          />
+        </FormSection>
+
+        <FormSection
+          title="Inline Markdown"
+          description="Use editable Markdown when you do not attach a write-up file"
+          icon={FileText}
+        >
+          <MarkdownEditor
+            label="Post content"
+            value={form.content}
+            onChange={(content) =>
+              setForm((previous) => ({ ...previous, content }))
+            }
           />
         </FormSection>
 

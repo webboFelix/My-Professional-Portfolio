@@ -9,6 +9,11 @@ import { GlassCard } from "@/components/UI/GlassCard";
 import { Matrix3D } from "@/components/Effects/Matrix3D";
 import { GlitchEffect } from "@/components/Effects/GlitchEffect";
 import { RelativeTime } from "@/components/UI/RelativeTime";
+import { DocumentViewer } from "@/components/UI/DocumentViewer";
+import {
+  getDocumentExtension,
+  isPresentationDocument,
+} from "@/lib/document";
 
 export default function ProjectDetailPage({
   params,
@@ -18,12 +23,24 @@ export default function ProjectDetailPage({
   const { project, loading, error } = useProjectById(params.id);
   const [markdownContent, setMarkdownContent] = useState<string>("");
   const [loadingMarkdown, setLoadingMarkdown] = useState(false);
+  const writeUpExtension = getDocumentExtension(project?.writeUp || "");
 
   useEffect(() => {
     if (project?.writeUp) {
+      if (
+        writeUpExtension === "pdf" ||
+        isPresentationDocument(writeUpExtension)
+      ) {
+        setMarkdownContent("");
+        setLoadingMarkdown(false);
+        return;
+      }
       setLoadingMarkdown(true);
       fetch(project.writeUp)
-        .then((res) => res.text())
+        .then((res) => {
+          if (!res.ok) throw new Error("Unable to load Markdown content.");
+          return res.text();
+        })
         .then((content) => setMarkdownContent(content))
         .catch((err) => {
           console.error("Failed to load markdown:", err);
@@ -31,7 +48,7 @@ export default function ProjectDetailPage({
         })
         .finally(() => setLoadingMarkdown(false));
     }
-  }, [project]);
+  }, [project, writeUpExtension]);
 
   if (loading) {
     return (
@@ -200,7 +217,7 @@ export default function ProjectDetailPage({
           </motion.div>
 
           {/* Write-up Content */}
-          {markdownContent && (
+          {(project.writeUp || markdownContent) && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -214,7 +231,18 @@ export default function ProjectDetailPage({
                 </GlassCard>
               ) : (
                 <GlassCard>
-                  <MarkdownRenderer content={markdownContent} accent="cyan" />
+                  {project.writeUp &&
+                  (writeUpExtension === "pdf" ||
+                    isPresentationDocument(writeUpExtension)) ? (
+                    <DocumentViewer
+                      title={project.title}
+                      url={project.writeUp}
+                      previewUrl={project.writeUpPreview}
+                      extension={writeUpExtension}
+                    />
+                  ) : (
+                    <MarkdownRenderer content={markdownContent} accent="cyan" />
+                  )}
                 </GlassCard>
               )}
             </motion.div>
