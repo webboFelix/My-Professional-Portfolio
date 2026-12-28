@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "highlight.js/styles/github-dark.css";
 import { ToastProvider } from "@/components/providers/ToastProvider";
@@ -8,6 +8,24 @@ import { AppShell } from "@/components/ui/AppShell";
 export const metadata: Metadata = {
   title: "Portfolio Admin",
   description: "Manage portfolio posts, labs, projects, videos, and certifications",
+  applicationName: "Portfolio Admin",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Portfolio Admin",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/icon-192.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#07111f",
 };
 
 export default function RootLayout({

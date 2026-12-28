@@ -144,6 +144,8 @@ The public Next.js portfolio can be installed as **My Portfolio** on supported d
 
 The browser creates its supported launch/splash experience from the manifest background color and app icon. Supported browsers open the PWA in standalone mode without normal browser navigation controls. The app preserves its existing responsive navigation and local access-gate behavior; the service worker does not cache authentication state, API responses, or documents.
 
+The updater is also installable as **Portfolio Admin**. Its manifest and service worker provide an offline notice only; management pages, API responses, and portfolio records are never cached, so editing content still requires a connection.
+
 ### Configuration and icons
 
 `frontend/public/manifest.webmanifest` sets the app name (`My Portfolio`), short name (`Portfolio`), `/` start URL and scope, standalone display, any orientation, and the existing brand colors (`#00ff9d` theme and `#050a0f` background). `frontend/app/layout.tsx` adds manifest, standard icon, and Apple touch icon metadata.

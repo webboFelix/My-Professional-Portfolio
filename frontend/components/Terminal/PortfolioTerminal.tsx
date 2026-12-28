@@ -413,35 +413,35 @@ function displayList(
 
   const headers =
     kind === "projects"
-      ? ["ID", "Project", "Date"]
+      ? ["Project", "Date"]
       : kind === "labs"
-        ? ["ID", "Lab", "Platform", "Difficulty"]
+        ? ["Lab", "Platform", "Difficulty"]
         : kind === "posts"
-          ? ["ID", "Publication", "Date"]
+          ? ["Publication", "Date"]
           : kind === "videos"
-            ? ["ID", "Video", "Date"]
-            : ["ID", "Certificate", "Issuer", "Issued"];
+            ? ["Video", "Date"]
+            : ["Certificate", "Issuer", "Issued"];
 
   const rows = records.map((record) => {
-    const id = recordId(record);
-    const idCell: Cell = { label: id, href: recordHref(record, kind) };
+    const titleCell: Cell = {
+      label: valueAsText(record.title),
+      href: recordHref(record, kind),
+    };
     if (kind === "labs") {
       return [
-        idCell,
-        valueAsText(record.title),
+        titleCell,
         valueAsText(record.platform),
         valueAsText(record.difficulty),
       ];
     }
     if (kind === "certificates") {
       return [
-        idCell,
-        valueAsText(record.title),
+        titleCell,
         valueAsText(record.issuer),
         dateLabel(record.issueDate),
       ];
     }
-    return [idCell, valueAsText(record.title), parseRecordDate(record)];
+    return [titleCell, parseRecordDate(record)];
   });
   return {
     blocks: [
@@ -486,7 +486,6 @@ function exportRecord(
     certificates: [
       "issuer",
       "description",
-      "credentialId",
       "credentialUrl",
       "certificateFileUrl",
       "thumbnailUrl",
@@ -499,7 +498,6 @@ function exportRecord(
     ],
   };
   const result: Record<string, unknown> = {
-    id: recordId(record),
     title: record.title,
   };
   for (const field of allowedFields[collection]) {
@@ -626,10 +624,12 @@ export function PortfolioTerminal() {
           const recordKind = collection as Exclude<PortfolioCollection, "certificates"> | "certificates";
           blocks.push({
             kind: "table",
-            headers: ["ID", "Title"],
+            headers: ["Title"],
             rows: records.map((record) => [
-              { label: recordId(record), href: recordHref(record, recordKind) },
-              valueAsText(record.title),
+              {
+                label: valueAsText(record.title),
+                href: recordHref(record, recordKind),
+              },
             ]),
           });
         }
@@ -776,7 +776,7 @@ export function PortfolioTerminal() {
             );
           case "id":
             return textResult(
-              `uid=${profile.handle} name="${profile.name}" role="${profile.headline}" location="${profile.location}"`,
+              `name="${profile.name}" role="${profile.headline}" location="${profile.location}"`,
               "info",
             );
           case "about":
@@ -866,7 +866,6 @@ export function PortfolioTerminal() {
             setConnection("Connected");
             const blocks: Block[] = [
               text(valueAsText(record.title), "success"),
-              text(`ID: ${recordId(record)}`),
             ];
             if (collection === "projects") {
               blocks.push(text(`Description: ${valueAsText(record.description)}`));
@@ -903,7 +902,6 @@ export function PortfolioTerminal() {
               blocks.push(text(`Issuer: ${record.issuer}`));
               blocks.push(text(`Issue date: ${dateLabel(record.issueDate)}`));
               blocks.push(text(`Expiry: ${record.doesNotExpire ? "Does not expire" : dateLabel(record.expiryDate)}`));
-              blocks.push(text(`Credential ID: ${valueAsText(record.credentialId, "Not public")}`));
               blocks.push(text(`Verification status: ${record.verificationStatus}`));
               blocks.push(text(`Skills: ${record.skills?.join(", ") || "Not provided"}`));
               blocks.push({ kind: "link", label: "Certificate details", href: `/certifications/${encodeURIComponent(id)}` });

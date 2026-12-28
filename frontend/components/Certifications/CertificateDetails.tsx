@@ -81,7 +81,6 @@ export function CertificateDetails({ id }: { id: string }) {
       <dl className="grid gap-4 rounded-lg border border-white/10 bg-black/30 p-4 sm:grid-cols-2">
         <div><dt className="text-[10px] uppercase text-gray-500">Issue date</dt><dd className="mt-1 text-sm text-gray-200">{certificate.issueDate}</dd></div>
         <div><dt className="text-[10px] uppercase text-gray-500">Expiry</dt><dd className="mt-1 text-sm text-gray-200">{certificate.doesNotExpire ? "Does not expire" : certificate.expiryDate || "Not provided"}</dd></div>
-        <div><dt className="text-[10px] uppercase text-gray-500">Credential ID</dt><dd className="mt-1 break-all text-sm text-gray-200">{certificate.credentialId || "Not provided"}</dd></div>
         <div><dt className="text-[10px] uppercase text-gray-500">Verification status</dt><dd className="mt-1 text-sm text-gray-200">{certificate.verificationStatus.replaceAll("_", " ")}</dd></div>
       </dl>
       {certificate.skills.length > 0 && (
