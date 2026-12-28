@@ -4,6 +4,7 @@ import "@/styles/globals.css";
 import "@/styles/cyber-theme.css";
 import { AppShell } from "@/components/Layout/AppShell";
 import { ReduxProvider } from "@/components/providers/ReduxProvider";
+import { CyberSpiderCursor } from "@/components/Effects/CyberSpiderCursor";
 import { site } from "@/lib/site";
 
 const jetbrains = JetBrains_Mono({
@@ -45,6 +46,7 @@ export default function RootLayout({
       <body className="font-mono overflow-x-hidden">
         <ReduxProvider>
           <AppShell>{children}</AppShell>
+          <CyberSpiderCursor />
         </ReduxProvider>
       </body>
     </html>

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { TypingEffect } from './TypingEffect';
 import { NetworkGraph3D } from '@/components/Effects/NetworkGraph3D';
-import { CursorGlow } from '@/components/Effects/CursorGlow';
 
 const BOOT_LINES = [
   '[UEFI] Secure boot: ENABLED | TPM attestation OK',
@@ -59,7 +58,6 @@ export function AdvancedBoot({ onComplete }: AdvancedBootProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black">
       <NetworkGraph3D />
-      <CursorGlow />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,255,157,0.08),transparent_60%)]" />
 
       <motion.div
