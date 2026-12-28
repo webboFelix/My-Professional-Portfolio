@@ -1,10 +1,11 @@
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_PREFIX = "my-professional-portfolio-";
 const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
 const OFFLINE_CACHE = `${CACHE_PREFIX}offline-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline.html";
 const OFFLINE_ASSETS = [
   OFFLINE_URL,
+  "/icon.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-192.png",

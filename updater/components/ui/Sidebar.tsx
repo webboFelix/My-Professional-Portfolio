@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -10,7 +11,6 @@ import {
   Video,
   Files,
   Mail,
-  Shield,
   X,
   ChevronLeft,
   ChevronRight,
@@ -116,9 +116,13 @@ export function Sidebar({
               className="flex min-w-0 items-center gap-3"
               aria-label={collapsed ? "Portfolio dashboard" : undefined}
             >
-              <div className="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-cyan-100">
-                <Shield size={19} />
-              </div>
+              <Image
+                src="/icon.svg"
+                alt=""
+                width={36}
+                height={36}
+                className="h-9 w-9 shrink-0 rounded-xl"
+              />
               {!collapsed && (
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold tracking-tight text-white">

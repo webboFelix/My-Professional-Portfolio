@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { LockKeyhole, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { profile } from "@/lib/profile";
 import { portfolioNavigation } from "@/lib/navigation";
@@ -52,8 +53,13 @@ export function Sidebar({ health }: { health: PortfolioHealthState }) {
         {expanded ? (
           <div className="flex items-center gap-2">
             <div className="relative shrink-0 text-cyber-green">
-              <Shield size={29} strokeWidth={1.8} aria-hidden="true" />
-              <LockKeyhole className="absolute left-[9px] top-[8px]" size={11} aria-hidden="true" />
+              <Image
+                src="/icon.svg"
+                alt=""
+                width={29}
+                height={29}
+                className="h-[29px] w-[29px]"
+              />
             </div>
             <div className="min-w-0">
               <p className="truncate font-mono text-[10px] font-bold uppercase text-cyber-green">
@@ -65,8 +71,12 @@ export function Sidebar({ health }: { health: PortfolioHealthState }) {
             </div>
           </div>
         ) : (
-          <div className="flex justify-center text-cyber-green" aria-label={profile.name}>
-            <Shield size={26} aria-hidden="true" />
+          <div
+            className="flex justify-center"
+            role="img"
+            aria-label={`${profile.name} logo`}
+          >
+            <Image src="/icon.svg" alt="" width={26} height={26} />
           </div>
         )}
       </div>
