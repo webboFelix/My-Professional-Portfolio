@@ -1,0 +1,29 @@
+# Public HTTPS for DuckDNS or a purchased domain. Caddy uses HTTP-01 challenge
+# provisioning, so port 80 must remain reachable while certificates are issued.
+{$PORTFOLIO_DOMAIN} {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Permissions-Policy "camera=(), geolocation=(), microphone=()"
+    }
+
+    reverse_proxy frontend:3000
+}
+
+{$UPDATER_DOMAIN} {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Cache-Control "no-store"
+    }
+
+    reverse_proxy updater:3001
+}

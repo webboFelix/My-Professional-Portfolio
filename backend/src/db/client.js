@@ -1,13 +1,14 @@
 import dotenv from "dotenv";
 import { createClient } from "@libsql/client";
+import { getSecret } from "../config/secrets.js";
 
 dotenv.config();
 
 let sharedClient;
 
 export function createDatabaseClient({
-  url = process.env.TURSO_DATABASE_URL,
-  authToken = process.env.TURSO_AUTH_TOKEN,
+  url = getSecret("turso_database_url", { required: true }),
+  authToken = getSecret("turso_auth_token", { required: false }),
 } = {}) {
   if (!url) {
     throw new Error("TURSO_DATABASE_URL must be configured before starting the API.");

@@ -1,0 +1,14 @@
+{
+    local_certs
+}
+
+localhost {
+    encode zstd gzip
+    reverse_proxy frontend:3000
+}
+
+admin.localhost {
+    encode zstd gzip
+    header Cache-Control "no-store"
+    reverse_proxy updater:3001
+}

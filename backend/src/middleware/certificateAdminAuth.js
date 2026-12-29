@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { getSecret } from "../config/secrets.js";
 
 export function isValidCertificateAdminToken(providedToken, expectedToken) {
   if (
@@ -15,7 +16,7 @@ export function isValidCertificateAdminToken(providedToken, expectedToken) {
 }
 
 export function requireCertificateAdmin(req, res, next) {
-  const expectedToken = process.env.CERTIFICATE_ADMIN_TOKEN;
+  const expectedToken = getSecret("certificate_admin_token", { required: false });
   if (typeof expectedToken !== "string" || Buffer.byteLength(expectedToken) < 32) {
     return res.status(503).json({
       error: "Certificate management is disabled until a strong admin token is configured.",

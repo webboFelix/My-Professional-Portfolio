@@ -1,26 +1,258 @@
-version: '3.8'
+name: my-portfolio
+
+# Edge contains Caddy and the public applications. Backend contains the API,
+# frontend and updater; Caddy can reach applications while API/updater remain
+# unavailable from direct host port mappings.
+networks:
+  edge:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: false
+
+volumes:
+  portfolio-data:
+  caddy-data:
+  caddy-config:
+
+# File-backed Compose secrets are mounted read-only at /run/secrets.
+# Source files must be stored outside Git with restrictive host permissions.
+secrets:
+  turso_database_url:
+    file: ${SECRETS_DIR:-./.runtime-secrets}/turso_database_url
+  turso_auth_token:
+    file: ${SECRETS_DIR:-./.runtime-secrets}/turso_auth_token
+  cloudinary_cloud_name:
+    file: ${SECRETS_DIR:-./.runtime-secrets}/cloudinary_cloud_name
+  cloudinary_api_key:
+    file: ${SECRETS_DIR:-./.runtime-secrets}/cloudinary_api_key
+  cloudinary_api_secret:
+    file: ${SECRETS_DIR:-./.runtime-secrets}/cloudinary_api_secret
+  certificate_admin_token:
+    file: ${SECRETS_DIR:-./.runtime-secrets}/certificate_admin_token
+  resend_api_key:
+    file: ${SECRETS_DIR:-./.runtime-secrets}/resend_api_key
 
 services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "80:80"
+      - "443:443"
+      - "127.0.0.1:3001:8080"
+    environment:
+      PUBLIC_MODE: "${PUBLIC_MODE:-ip}"
+      PORTFOLIO_DOMAIN: "${PORTFOLIO_DOMAIN:-}"
+      UPDATER_DOMAIN: "${UPDATER_DOMAIN:-}"
+      EMAIL: "${ACME_EMAIL:-}"
+    volumes:
+      - ${CADDYFILE:-./deployment/caddy/Caddyfile.ip}:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - edge
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "--spider",
+          "http://127.0.0.1:80/",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
   api:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    ports:
-      - '4000:4000'
-    env_file:
-      - ./backend/.env
+    image: cyber-portfolio-api:${APP_VERSION:-local}
+    restart: unless-stopped
+    stop_grace_period: 30s
     environment:
-      - PORT=4000
+      NODE_ENV: production
+      PORT: "5000"
+      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:3000,http://localhost:3001}"
+      CERTIFICATE_MAX_FILE_SIZE_MB: "${CERTIFICATE_MAX_FILE_SIZE_MB:-10}"
+      DOCUMENT_MAX_FILE_SIZE_MB: "${DOCUMENT_MAX_FILE_SIZE_MB:-25}"
+      LIBREOFFICE_PATH: "${LIBREOFFICE_PATH:-soffice}"
+      EMAIL_USER: "${EMAIL_USER:-}"
+    secrets:
+      - turso_database_url
+      - turso_auth_token
+      - cloudinary_cloud_name
+      - cloudinary_api_key
+      - cloudinary_api_secret
+      - certificate_admin_token
+      - resend_api_key
     volumes:
-      - ./backend/data:/app/data
+      - portfolio-data:/app/data
+    tmpfs:
+      - /tmp:noexec,nosuid,size=256m
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 1G
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5000/api/health').then(async r=>{const b=await r.json().catch(()=>null);if(!r.ok||b?.database!=='connected')process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        BACKEND_API_URL: http://api:4000/api
-    ports:
-      - '3000:3000'
+        BACKEND_API_URL: "http://api:5000/api"
+        NEXT_PUBLIC_AUTHOR_NAME: "${NEXT_PUBLIC_AUTHOR_NAME:-}"
+        NEXT_PUBLIC_AUTHOR_HANDLE: "${NEXT_PUBLIC_AUTHOR_HANDLE:-}"
+        NEXT_PUBLIC_AUTHOR_HEADLINE: "${NEXT_PUBLIC_AUTHOR_HEADLINE:-}"
+        NEXT_PUBLIC_AUTHOR_TITLE: "${NEXT_PUBLIC_AUTHOR_TITLE:-}"
+        NEXT_PUBLIC_AUTHOR_BIO: "${NEXT_PUBLIC_AUTHOR_BIO:-}"
+        NEXT_PUBLIC_LOCATION: "${NEXT_PUBLIC_LOCATION:-}"
+        NEXT_PUBLIC_CONTACT_EMAIL: "${NEXT_PUBLIC_CONTACT_EMAIL:-}"
+        NEXT_PUBLIC_PHONE: "${NEXT_PUBLIC_PHONE:-}"
+        NEXT_PUBLIC_GITHUB_URL: "${NEXT_PUBLIC_GITHUB_URL:-}"
+        NEXT_PUBLIC_LINKEDIN_URL: "${NEXT_PUBLIC_LINKEDIN_URL:-}"
+        NEXT_PUBLIC_BRAND_NAME: "${NEXT_PUBLIC_BRAND_NAME:-}"
+        NEXT_PUBLIC_SECTOR: "${NEXT_PUBLIC_SECTOR:-}"
+        NEXT_PUBLIC_CLEARANCE_LEVEL: "${NEXT_PUBLIC_CLEARANCE_LEVEL:-}"
+        NEXT_PUBLIC_RESUME_URL: "${NEXT_PUBLIC_RESUME_URL:-}"
+    image: cyber-portfolio-frontend:${APP_VERSION:-local}
+    restart: unless-stopped
+    stop_grace_period: 20s
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      BACKEND_API_URL: "http://api:5000/api"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    networks:
+      - backend
+      - edge
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:noexec,nosuid,size=128m
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  updater:
+    build:
+      context: ./updater
+      dockerfile: Dockerfile
+      args:
+        BACKEND_API_URL: "http://api:5000/api"
+    image: cyber-portfolio-updater:${APP_VERSION:-local}
+    restart: unless-stopped
+    stop_grace_period: 20s
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      BACKEND_API_URL: "http://api:5000/api"
+      NEXT_PUBLIC_DOCUMENT_MAX_FILE_SIZE_MB: "${DOCUMENT_MAX_FILE_SIZE_MB:-25}"
+    secrets:
+      - certificate_admin_token
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - backend
+      - edge
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:noexec,nosuid,size=128m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+        reservations:
+          cpus: "0.20"
+          memory: 128M
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"

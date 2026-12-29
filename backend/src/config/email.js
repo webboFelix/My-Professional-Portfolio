@@ -1,6 +1,9 @@
 import { Resend } from "resend";
+import { getSecret } from "./secrets.js";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = new Resend(
+  getSecret("resend_api_key", { required: false }),
+);
 
 /**
  * Send contact form email with styled HTML

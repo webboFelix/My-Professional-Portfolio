@@ -3,6 +3,13 @@ import { runMigrations } from "./db/migrate.js";
 
 let startupStep = "initializing database client";
 
+/**
+ * Starts database migrations and connectivity checks before binding the HTTP
+ * server. Keeping startup serial prevents serving traffic against an old schema.
+ *
+ * @returns {Promise<void>} Resolves after the HTTP server begins listening.
+ * @throws {Error} Propagates database, migration or HTTP startup failures.
+ */
 async function start() {
   const client = getDatabaseClient();
   startupStep = "applying database migrations";
@@ -18,19 +25,45 @@ async function start() {
     console.log(`API listening on port ${port}.`);
   });
 
-  const shutdown = (signal) => {
-    server.close(async (error) => {
-      if (error) {
-        console.error(`API shutdown failed after ${signal} (${error.code || error.name}).`);
-        process.exitCode = 1;
-      }
-      await closeDatabaseClient();
+  let shutdownStarted = false;
+
+  /**
+   * Gracefully rejects new HTTP connections and closes the database client.
+   * A repeated signal is ignored to prevent concurrent shutdown attempts.
+   *
+   * @param {string} signal - The operating-system shutdown signal.
+   * @returns {Promise<void>} Resolves after HTTP and database cleanup.
+   */
+  const shutdown = async (signal) => {
+    if (shutdownStarted) return;
+    shutdownStarted = true;
+    console.log(`API shutdown initiated by ${signal}.`);
+
+    const closeResult = await new Promise((resolve) => {
+      server.close((error) => resolve(error || null));
     });
+    if (closeResult) {
+      console.error(
+        `API shutdown failed after ${signal} (${closeResult.code || closeResult.name}).`,
+      );
+      process.exitCode = 1;
+    }
+
+    await closeDatabaseClient();
+    console.log("API shutdown complete.");
   };
   process.once("SIGINT", () => shutdown("SIGINT"));
   process.once("SIGTERM", () => shutdown("SIGTERM"));
 }
 
+/**
+ * Converts an unknown startup failure into a safe log message.
+ * Secret-like environment values and credential-bearing URLs are redacted
+ * before the error is written to container logs.
+ *
+ * @param {unknown} error - The error encountered during API startup.
+ * @returns {string} A redacted, human-readable error message.
+ */
 function safeStartupErrorMessage(error) {
   let message =
     error instanceof Error ? error.message : "Unknown startup error.";

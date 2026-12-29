@@ -1,11 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
+import { getSecret } from "./secrets";
 
 export const certificateAdminCookieName = "certificate_admin_session";
 const sessionDurationSeconds = 8 * 60 * 60;
 
 export function getCertificateAdminToken() {
-  const token = process.env.CERTIFICATE_ADMIN_TOKEN;
+  const token = getSecret("certificate_admin_token");
   return token && Buffer.byteLength(token) >= 32 ? token : null;
 }
 

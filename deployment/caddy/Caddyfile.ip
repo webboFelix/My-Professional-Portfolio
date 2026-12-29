@@ -1,0 +1,30 @@
+# Temporary IP-based HTTP deployment. Public Caddy access is on ports 80 and
+# 443, but HTTPS is not asserted for an IP address. Only add trusted DNS
+# hostnames after switching to Caddyfile.dns.
+:80 {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Permissions-Policy "camera=(), geolocation=(), microphone=()"
+    }
+
+    reverse_proxy frontend:3000
+}
+
+# Keep the updater available through Caddy but bind its published host port to
+# loopback in Compose so the management UI is not exposed to the LAN by default.
+:8080 {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Cache-Control "no-store"
+    }
+
+    reverse_proxy updater:3001
+}

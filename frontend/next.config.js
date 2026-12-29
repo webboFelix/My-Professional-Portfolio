@@ -32,6 +32,9 @@ const backendApiUrl = configuredApiRoot
   : '';
 
 const nextConfig = {
+  // Standalone mode creates a minimal production server for the Docker runtime.
+  // It also preserves the existing API rewrite and PWA static assets.
+  output: "standalone",
   reactStrictMode: true,
   images: { remotePatterns: [{ protocol: 'https', hostname: '**' }] },
   async rewrites() {

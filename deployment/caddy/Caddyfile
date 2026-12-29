@@ -1,0 +1,32 @@
+# Caddy reads public domains from Compose environment variables. No application
+# credentials are placed in this file.
+{$PORTFOLIO_DOMAIN} {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Permissions-Policy "camera=(), geolocation=(), microphone=()"
+    }
+
+    reverse_proxy frontend:3000
+}
+
+{$UPDATER_DOMAIN} {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Cache-Control "no-store"
+    }
+
+    # The updater retains its existing certificate HMAC login. This route is
+    # separated from the public portfolio and should only have DNS exposure
+    # intended for the site administrator.
+    reverse_proxy updater:3001
+}

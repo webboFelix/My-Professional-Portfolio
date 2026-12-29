@@ -34,6 +34,8 @@ const backendApiUrl = configuredApiUrl
 const backendRootUrl = backendApiUrl.replace(/\/api$/, "");
 
 const nextConfig: NextConfig = {
+  // Standalone mode keeps the admin deployment independent of the source tree.
+  output: "standalone",
   turbopack: {
     root: process.cwd(),
   },
