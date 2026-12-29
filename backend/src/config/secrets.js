@@ -26,8 +26,14 @@ export function getSecret(name, { required = false, defaultValue = "" } = {}) {
     );
   }
 
-  const environmentValue =
+  const lowercaseValue =
     typeof process.env[name] === "string" ? process.env[name].trim() : "";
+  const uppercaseName = name.toUpperCase();
+  const uppercaseValue =
+    typeof process.env[uppercaseName] === "string"
+      ? process.env[uppercaseName].trim()
+      : "";
+  const environmentValue = lowercaseValue || uppercaseValue;
   const value = environmentValue || defaultValue;
   if (required && !value) {
     throw new Error(`Missing required configuration: ${name}`);

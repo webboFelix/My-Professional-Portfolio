@@ -12,6 +12,7 @@ import {
   deliverDocument,
 } from "../controllers/uploadController.js";
 import upload, { documentUpload } from "../middleware/upload.js";
+import { requireAdministrator } from "../middleware/administratorAuth.js";
 
 const router = express.Router();
 const documentUploadRateLimit = rateLimit({
@@ -34,20 +35,21 @@ const handleDocumentUploadError = (error, req, res, next) => {
   return next(error);
 };
 
-router.post("/image", upload.single("image"), uploadImage);
-router.post("/video", upload.single("video"), uploadVideo);
-router.post("/markdown", upload.single("markdown"), uploadMarkdown);
-router.post("/writeup", documentUpload.single("file"), uploadWriteup);
-router.get("/documents", getDocuments);
+router.post("/image", requireAdministrator, upload.single("image"), uploadImage);
+router.post("/video", requireAdministrator, upload.single("video"), uploadVideo);
+router.post("/markdown", requireAdministrator, upload.single("markdown"), uploadMarkdown);
+router.post("/writeup", requireAdministrator, documentUpload.single("file"), uploadWriteup);
+router.get("/documents", requireAdministrator, getDocuments);
 router.post(
   "/documents",
+  requireAdministrator,
   documentUploadRateLimit,
   documentUpload.single("file"),
   uploadDocument,
 );
-router.get("/documents/:id/:action", deliverDocument);
-router.put("/documents/:id", updateDocument);
-router.delete("/documents/:id", deleteDocument);
+router.get("/documents/:id/:action", requireAdministrator, deliverDocument);
+router.put("/documents/:id", requireAdministrator, updateDocument);
+router.delete("/documents/:id", requireAdministrator, deleteDocument);
 router.use(handleDocumentUploadError);
 
 export default router;

@@ -8,6 +8,8 @@ import {
   ChevronRight,
   Command,
   Menu,
+  LogOut,
+  Settings,
   Search,
   PanelLeftClose,
   PanelLeftOpen,
@@ -16,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useStats } from "@/components/providers/StatsProvider";
-import { listAll } from "@/lib/api";
+import api, { listAll } from "@/lib/api";
 
 const labels: Record<string, string> = {
   "": "Dashboard",
@@ -58,6 +60,9 @@ export function TopBar({
   const [searchOpen, setSearchOpen] = useState(false);
   const [health, setHealth] = useState<"checking" | "online" | "offline">("checking");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [administratorName, setAdministratorName] = useState("");
+  const [accountUnavailable, setAccountUnavailable] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
   const unread = unreadContacts;
   const segments = pathname.split("/").filter(Boolean);
 
@@ -90,6 +95,32 @@ export function TopBar({
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    api.get("/auth/me")
+      .then(({ data }) => {
+        if (active && typeof data.fullName === "string") {
+          setAdministratorName(data.fullName);
+        }
+      })
+      .catch(() => {
+        if (active) setAccountUnavailable(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const signOut = async () => {
+    setLogoutError(false);
+    try {
+      await api.post("/auth/logout");
+      window.location.assign("/login");
+    } catch {
+      setLogoutError(true);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -278,6 +309,34 @@ export function TopBar({
 
         <div className="flex shrink-0 items-center gap-2">
           <span className="hidden text-[11px] text-slate-500 xl:block">{currentDate}</span>
+          <span
+            className="max-w-20 truncate text-[11px] text-slate-300 sm:max-w-36 sm:text-xs"
+            title={accountUnavailable ? "Administrator account unavailable" : administratorName}
+          >
+            {accountUnavailable ? "Account unavailable" : administratorName}
+          </span>
+          <Link
+            href="/account"
+            className="icon-button inline-flex"
+            aria-label="Account settings"
+            title="Account settings"
+          >
+            <Settings size={16} />
+          </Link>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="icon-button inline-flex"
+            aria-label="Log out"
+            title="Log out"
+          >
+            <LogOut size={16} />
+          </button>
+          {logoutError && (
+            <span role="alert" className="text-xs text-rose-300">
+              Logout failed. Try again.
+            </span>
+          )}
           <div className={`connection-pill ${health === "offline" ? "is-offline" : health === "checking" ? "is-unknown" : error ? "is-degraded" : "is-online"}`}>
             {health === "offline" ? <WifiOff size={12} /> : <Wifi size={12} />}
             <span>{health === "checking" ? "Checking" : health === "offline" ? "API offline" : error ? "DB degraded" : "API online"}</span>

@@ -9,7 +9,7 @@ import {
   getAdminCertificates,
   updateAdminCertificateStatus,
 } from "../controllers/certificateAdminController.js";
-import { requireCertificateAdmin } from "../middleware/certificateAdminAuth.js";
+import { requireAdministrator } from "../middleware/administratorAuth.js";
 import { certificateUpload } from "../middleware/upload.js";
 import rateLimit from "express-rate-limit";
 
@@ -29,18 +29,18 @@ const certificateUploadRateLimit = rateLimit({
   message: { error: "Certificate upload limit reached. Try again later." },
 });
 
-router.get("/admin", certificateAdminRateLimit, requireCertificateAdmin, getAdminCertificates);
+router.get("/admin", certificateAdminRateLimit, requireAdministrator, getAdminCertificates);
 router.post(
   "/admin",
   certificateUploadRateLimit,
-  requireCertificateAdmin,
+  requireAdministrator,
   certificateUpload.single("file"),
   createAdminCertificate,
 );
 router.patch(
   "/admin/:id/status",
   certificateAdminRateLimit,
-  requireCertificateAdmin,
+  requireAdministrator,
   updateAdminCertificateStatus,
 );
 router.get("/categories", getCertificateFacets);

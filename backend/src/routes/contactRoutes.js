@@ -5,12 +5,13 @@ import {
   markAsRead,
   deleteContact,
 } from "../controllers/contactController.js";
+import { requireAdministrator } from "../middleware/administratorAuth.js";
 
 const router = express.Router();
 
 router.post("/", createContact);
-router.get("/", getContacts);
-router.put("/:id/read", markAsRead);
-router.delete("/:id", deleteContact);
+router.get("/", requireAdministrator, getContacts);
+router.put("/:id/read", requireAdministrator, markAsRead);
+router.delete("/:id", requireAdministrator, deleteContact);
 
 export default router;

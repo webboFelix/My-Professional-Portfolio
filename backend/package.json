@@ -8,19 +8,23 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "node --test",
-    "db:migrate": "node src/scripts/applyMigrations.js"
+    "db:migrate": "node src/scripts/applyMigrations.js",
+    "admin:create": "node src/scripts/createAdmin.js",
+    "admin:password-reset": "node src/scripts/resetAdminPassword.js",
+    "cheatsheets:seed": "node src/scripts/seedCheatsheets.js",
+    "cheatsheets:export": "node src/scripts/exportCheatsheetsToMarkdown.js",
+    "cheatsheets:sync": "node src/scripts/syncCheatsheetsToCloudinary.js"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "argon2": "^0.44.0",
     "cloudinary": "^2.10.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
     "express-rate-limit": "^7.4.0",
     "multer": "^2.1.1",
-    "nodemailer": "^8.0.11",
     "resend": "^6.12.4",
-    "uuid": "^10.0.0",
     "yauzl": "^3.4.0"
   },
   "devDependencies": {

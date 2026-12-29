@@ -7,13 +7,17 @@ import {
   updatePost,
   deletePost,
 } from "../controllers/postController.js";
+import { requireAdministrator } from "../middleware/administratorAuth.js";
 
 const router = express.Router();
-router.get("/", getPosts);
-router.get("/id/:id", getPostById);
+router.get("/", (req, res, next) =>
+  req.query.all === "true" ? requireAdministrator(req, res, next) : next(),
+  getPosts,
+);
+router.get("/id/:id", requireAdministrator, getPostById);
 router.get("/:slug", getPostBySlug);
-router.post("/", createPost);
-router.put("/:id", updatePost);
-router.delete("/:id", deletePost);
+router.post("/", requireAdministrator, createPost);
+router.put("/:id", requireAdministrator, updatePost);
+router.delete("/:id", requireAdministrator, deletePost);
 
 export default router;

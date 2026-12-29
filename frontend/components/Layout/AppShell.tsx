@@ -13,6 +13,7 @@ import { TerminalStatusBar } from "@/components/Layout/TerminalStatusBar";
 import { PwaManager } from "@/components/PWA/PwaManager";
 import { CommandLine } from "@/components/Terminal/CommandLine";
 import { usePortfolioHealth } from "@/lib/hooks/usePortfolioHealth";
+import { KnowledgeStatusProvider } from "@/components/Cheatsheets/KnowledgeStatusContext";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [terminalOpen, setTerminalOpen] = useState(false);
@@ -37,6 +38,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (pathname === "/" || pathname === "/gate") {
     return <>{children}</>;
+  }
+
+  if (pathname === "/cheatsheets" || pathname.startsWith("/cheatsheets/")) {
+    return (
+      <>
+        <GridBackground />
+        <CyberFrame>
+          <AccessGuard>
+            <KnowledgeStatusProvider value={health}>
+              <main className="relative z-10 min-h-screen overflow-x-hidden">
+                {children}
+              </main>
+            </KnowledgeStatusProvider>
+          </AccessGuard>
+        </CyberFrame>
+      </>
+    );
   }
 
   return (

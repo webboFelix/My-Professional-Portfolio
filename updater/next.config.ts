@@ -23,9 +23,7 @@ const securityHeaders = [
   },
 ];
 
-const configuredApiUrl = (
-  process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL
-)?.replace(/\/+$/, "");
+const configuredApiUrl = process.env.BACKEND_API_URL?.replace(/\/+$/, "");
 const backendApiUrl = configuredApiUrl
   ? configuredApiUrl.endsWith("/api")
     ? configuredApiUrl
@@ -46,10 +44,6 @@ const nextConfig: NextConfig = {
       {
         source: "/health",
         destination: `${backendRootUrl}/health`,
-      },
-      {
-        source: "/api/:path*",
-        destination: `${backendApiUrl}/:path*`,
       },
     ];
   },

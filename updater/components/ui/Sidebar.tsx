@@ -16,6 +16,7 @@ import {
   ChevronRight,
   ChartNoAxesCombined,
   Award,
+  BookOpen,
 } from "lucide-react";
 import { useStats } from "@/components/providers/StatsProvider";
 
@@ -49,6 +50,12 @@ const navItems = [
     href: "/certifications",
     label: "Certifications",
     icon: Award,
+    countKey: null,
+  },
+  {
+    href: "/cheatsheets",
+    label: "Cheatsheets",
+    icon: BookOpen,
     countKey: null,
   },
   {

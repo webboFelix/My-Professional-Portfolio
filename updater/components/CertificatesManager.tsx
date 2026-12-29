@@ -8,7 +8,6 @@ import {
   Check,
   FileBadge,
   Loader2,
-  LogOut,
   RefreshCw,
   Upload,
 } from "lucide-react";
@@ -57,9 +56,6 @@ function requestError(error: unknown, fallback: string) {
 export default function CertificatesManager() {
   const { toast } = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [authenticated, setAuthenticated] = useState(false);
-  const [loginToken, setLoginToken] = useState("");
-  const [loggingIn, setLoggingIn] = useState(false);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -89,17 +85,12 @@ export default function CertificatesManager() {
     setError("");
     try {
       const response = await api.get<CertificatePage>(
-        "/certificate-admin/certificates",
+        "/certificates/admin",
       );
       setCertificates(response.data.items);
       setTotal(response.data.total);
-      setAuthenticated(true);
     } catch (loadError: unknown) {
-      if (axios.isAxiosError(loadError) && loadError.response?.status === 401) {
-        setAuthenticated(false);
-      } else {
-        setError(requestError(loadError, "Unable to load certificates."));
-      }
+      setError(requestError(loadError, "Unable to load certificates."));
     } finally {
       setLoading(false);
     }
@@ -107,22 +98,15 @@ export default function CertificatesManager() {
 
   useEffect(() => {
     let active = true;
-
     async function loadInitialCertificates() {
       try {
-        const response = await api.get<CertificatePage>(
-          "/certificate-admin/certificates",
-        );
+        const response = await api.get<CertificatePage>("/certificates/admin");
         if (active) {
           setCertificates(response.data.items);
           setTotal(response.data.total);
-          setAuthenticated(true);
         }
       } catch (loadError: unknown) {
-        if (!active) return;
-        if (axios.isAxiosError(loadError) && loadError.response?.status === 401) {
-          setAuthenticated(false);
-        } else {
+        if (active) {
           setError(requestError(loadError, "Unable to load certificates."));
         }
       } finally {
@@ -135,33 +119,6 @@ export default function CertificatesManager() {
       active = false;
     };
   }, []);
-
-  const signIn = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setLoggingIn(true);
-    setError("");
-    try {
-      await api.post("/certificate-admin/session", { token: loginToken });
-      setLoginToken("");
-      setAuthenticated(true);
-      await loadCertificates();
-    } catch (loginError: unknown) {
-      setError(requestError(loginError, "Unable to start certificate admin session."));
-    } finally {
-      setLoggingIn(false);
-    }
-  };
-
-  const signOut = async () => {
-    try {
-      await api.delete("/certificate-admin/session");
-      setAuthenticated(false);
-      setCertificates([]);
-      setTotal(0);
-    } catch (logoutError: unknown) {
-      setError(requestError(logoutError, "Unable to end the admin session."));
-    }
-  };
 
   const uploadCertificate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -187,7 +144,7 @@ export default function CertificatesManager() {
     );
 
     try {
-      await api.post("/certificate-admin/certificates", data, {
+      await api.post("/certificates/admin", data, {
         timeout: 120_000,
       });
       toast("Certificate uploaded");
@@ -223,7 +180,7 @@ export default function CertificatesManager() {
     setError("");
     try {
       const response = await api.patch<Certificate>(
-        `/certificate-admin/certificates/${encodeURIComponent(certificate.id)}/status`,
+        `/certificates/admin/${encodeURIComponent(certificate.id)}/status`,
         { status },
       );
       setCertificates((current) =>
@@ -255,38 +212,7 @@ export default function CertificatesManager() {
         </div>
       )}
 
-      {!authenticated ? (
-        <section className="mx-auto max-w-lg rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-xl shadow-black/20 sm:p-8">
-          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-300">
-            <Award size={22} />
-          </div>
-          <h2 className="text-xl font-semibold text-white">Private certificate manager</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
-            Enter the server-configured certificate admin token. It is exchanged for a
-            short-lived, HTTP-only session and is not stored in the browser.
-          </p>
-          <form onSubmit={signIn} className="mt-6 space-y-4">
-            <Input
-              label="Admin token"
-              type="password"
-              autoComplete="current-password"
-              value={loginToken}
-              onChange={(event) => setLoginToken(event.target.value)}
-              required
-            />
-            <button
-              type="submit"
-              disabled={loggingIn || !loginToken}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loggingIn ? <Loader2 className="animate-spin" size={17} /> : null}
-              {loggingIn ? "Verifying..." : "Continue"}
-            </button>
-          </form>
-        </section>
-      ) : (
-        <>
-          <section className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
+      <section className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
             <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <h2 className="text-xl font-semibold text-white">Add a certificate</h2>
@@ -294,14 +220,6 @@ export default function CertificatesManager() {
                   PDF, PNG, JPG, or WebP · maximum 10 MB
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={signOut}
-                className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-lg border border-white/10 px-3 text-sm text-slate-300 transition hover:border-white/20 hover:text-white"
-              >
-                <LogOut size={15} />
-                Sign out
-              </button>
             </div>
 
             <form onSubmit={uploadCertificate} className="space-y-5">
@@ -481,9 +399,9 @@ export default function CertificatesManager() {
                 {submitting ? "Uploading..." : "Upload certificate"}
               </button>
             </form>
-          </section>
+      </section>
 
-          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
+      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold text-white">Saved certificates</h2>
@@ -558,9 +476,7 @@ export default function CertificatesManager() {
                 ))}
               </div>
             )}
-          </section>
-        </>
-      )}
+      </section>
     </div>
   );
 }

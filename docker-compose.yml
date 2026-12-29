@@ -28,8 +28,8 @@ secrets:
     file: ${SECRETS_DIR:-./.runtime-secrets}/cloudinary_api_key
   cloudinary_api_secret:
     file: ${SECRETS_DIR:-./.runtime-secrets}/cloudinary_api_secret
-  certificate_admin_token:
-    file: ${SECRETS_DIR:-./.runtime-secrets}/certificate_admin_token
+  bff_cookie_secret:
+    file: ${SECRETS_DIR:-./.runtime-secrets}/bff_cookie_secret
   resend_api_key:
     file: ${SECRETS_DIR:-./.runtime-secrets}/resend_api_key
 
@@ -89,7 +89,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: "5000"
-      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:3000,http://localhost:3001}"
+      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:3000}"
       CERTIFICATE_MAX_FILE_SIZE_MB: "${CERTIFICATE_MAX_FILE_SIZE_MB:-10}"
       DOCUMENT_MAX_FILE_SIZE_MB: "${DOCUMENT_MAX_FILE_SIZE_MB:-25}"
       LIBREOFFICE_PATH: "${LIBREOFFICE_PATH:-soffice}"
@@ -100,7 +100,6 @@ services:
       - cloudinary_cloud_name
       - cloudinary_api_key
       - cloudinary_api_secret
-      - certificate_admin_token
       - resend_api_key
     volumes:
       - portfolio-data:/app/data
@@ -218,7 +217,8 @@ services:
       BACKEND_API_URL: "http://api:5000/api"
       NEXT_PUBLIC_DOCUMENT_MAX_FILE_SIZE_MB: "${DOCUMENT_MAX_FILE_SIZE_MB:-25}"
     secrets:
-      - certificate_admin_token
+      - source: bff_cookie_secret
+        target: BFF_COOKIE_SECRET
     depends_on:
       api:
         condition: service_healthy
@@ -245,7 +245,7 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:3001/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+          "fetch('http://127.0.0.1:3001/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
         ]
       interval: 30s
       timeout: 5s

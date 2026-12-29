@@ -11,6 +11,9 @@ test("migrations apply once and enforce document metadata constraints", async ()
       "0001_initial_schema.sql",
       "0002_preserve_document_ids_and_video_duration.sql",
       "0003_certificates.sql",
+      "0004_administrator_auth.sql",
+      "0005_cheatsheets.sql",
+      "0006_cheatsheet_markdown_storage.sql",
     ]);
     assert.deepEqual(await runMigrations(client), []);
 
@@ -91,6 +94,110 @@ test("migrations apply once and enforce document metadata constraints", async ()
           "2026-01-01T00:00:00.000Z",
         ],
       }),
+    );
+
+    await client.execute({
+      sql: `INSERT INTO cheatsheet_disciplines (
+        id, slug, title, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?)`,
+      args: [
+        "discipline-1",
+        "linux",
+        "Linux",
+        "2026-01-01T00:00:00.000Z",
+        "2026-01-01T00:00:00.000Z",
+      ],
+    });
+    await client.execute({
+      sql: `INSERT INTO cheatsheet_sections (
+        id, discipline_id, slug, title, kind, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        "section-1",
+        "discipline-1",
+        "host-baseline",
+        "Host baseline",
+        "command",
+        "2026-01-01T00:00:00.000Z",
+        "2026-01-01T00:00:00.000Z",
+      ],
+    });
+    await assert.rejects(
+      client.execute({
+        sql: `INSERT INTO cheatsheet_sections (
+          id, discipline_id, slug, title, kind, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          "invalid-section",
+          "missing-discipline",
+          "orphan",
+          "Orphan",
+          "command",
+          "2026-01-01T00:00:00.000Z",
+          "2026-01-01T00:00:00.000Z",
+        ],
+      }),
+    );
+
+    const now = "2026-01-01T00:00:00.000Z";
+    const contentHash = "a".repeat(64);
+    await client.execute({
+      sql: `INSERT INTO cheatsheet_documents (
+        id, discipline_id, section_id, slug, title, markdown_path, content_hash,
+        file_size, version, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        "markdown-1",
+        "discipline-1",
+        "section-1",
+        "host-baseline",
+        "Host baseline",
+        "content/cheatsheets/linux/host-baseline.md",
+        contentHash,
+        512,
+        "1.0.0",
+        now,
+        now,
+      ],
+    });
+    await assert.rejects(
+      client.execute({
+        sql: `UPDATE cheatsheet_documents SET
+          status = 'uploaded', uploaded_at = ? WHERE id = ?`,
+        args: [now, "markdown-1"],
+      }),
+    );
+
+    await client.execute({
+      sql: `UPDATE cheatsheet_documents SET
+        cloudinary_public_id = ?, cloudinary_url = ?, status = 'uploaded',
+        uploaded_at = ? WHERE id = ?`,
+      args: [
+        "cybersecurityhub/cheatsheets/linux/host-baseline/v1.0.0.md",
+        "https://res.cloudinary.com/test/raw/upload/v1/host-baseline.md",
+        now,
+        "markdown-1",
+      ],
+    });
+    await client.execute({
+      sql: `INSERT INTO cheatsheet_document_versions (
+        id, document_id, version, content_hash, cloudinary_public_id,
+        cloudinary_url, file_size, uploaded_at, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        "markdown-version-1",
+        "markdown-1",
+        "1.0.0",
+        contentHash,
+        "cybersecurityhub/cheatsheets/linux/host-baseline/v1.0.0.md",
+        "https://res.cloudinary.com/test/raw/upload/v1/host-baseline.md",
+        512,
+        now,
+        now,
+      ],
+    });
+    await assert.rejects(
+      client.execute("DELETE FROM cheatsheet_sections WHERE id = ?", ["section-1"]),
     );
   } finally {
     await client.close();

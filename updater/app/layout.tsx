@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "highlight.js/styles/github-dark.css";
 import { ToastProvider } from "@/components/providers/ToastProvider";
-import { StatsProvider } from "@/components/providers/StatsProvider";
 import { AppShell } from "@/components/ui/AppShell";
 
 export const metadata: Metadata = {
@@ -29,6 +28,8 @@ export const viewport: Viewport = {
   themeColor: "#07111f",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({
   children,
 }: {
@@ -38,9 +39,7 @@ export default function RootLayout({
     <html lang="en" data-scroll-behavior="smooth">
       <body>
         <ToastProvider>
-          <StatsProvider>
-            <AppShell>{children}</AppShell>
-          </StatsProvider>
+          <AppShell>{children}</AppShell>
         </ToastProvider>
       </body>
     </html>

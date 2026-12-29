@@ -7,10 +7,14 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeHighlight from "rehype-highlight";
 import mermaid from "mermaid";
+import { Check, Copy, Star } from "lucide-react";
 
 interface MarkdownRendererProps {
   content: string;
   accent?: "green" | "cyan";
+  onCopied?: (code: string) => void;
+  isCodeFavorite?: (code: string) => boolean;
+  onToggleCodeFavorite?: (code: string) => void;
 }
 
 function normalizeMarkdown(content: string) {
@@ -18,16 +22,27 @@ function normalizeMarkdown(content: string) {
   return content.replace(/\s+-\s+(?=[A-Z0-9])/g, "\n- ");
 }
 
-function CopyButton({ value }: { value: string }) {
+function CopyButton({
+  value,
+  onCopied,
+}: {
+  value: string;
+  onCopied?: (code: string) => void;
+}) {
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
+      onCopied?.(value);
       setCopied(true);
+      setFailed(false);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
       setCopied(false);
+      setFailed(true);
+      window.setTimeout(() => setFailed(false), 2000);
     }
   };
 
@@ -35,10 +50,22 @@ function CopyButton({ value }: { value: string }) {
     <button
       type="button"
       onClick={copy}
-      aria-label="Copy code"
+      aria-label={failed ? "Copy failed" : copied ? "Code copied" : "Copy code"}
       className="markdown-copy-button"
     >
-      {copied ? "Copied" : "Copy"}
+      {failed ? (
+        "Copy failed"
+      ) : copied ? (
+        <>
+          <Check size={12} aria-hidden="true" />
+          Copied
+        </>
+      ) : (
+        <>
+          <Copy size={12} aria-hidden="true" />
+          <span className="sr-only">Copy</span>
+        </>
+      )}
     </button>
   );
 }
@@ -86,6 +113,9 @@ function MermaidDiagram({ source }: { source: string }) {
 export function MarkdownRenderer({
   content,
   accent = "green",
+  onCopied,
+  isCodeFavorite,
+  onToggleCodeFavorite,
 }: MarkdownRendererProps) {
   const components: Components = {
     code({ className, children, ...props }) {
@@ -99,7 +129,29 @@ export function MarkdownRenderer({
         <div className="markdown-code-block">
           <div className="markdown-code-toolbar">
             <span>{language || "code"}</span>
-            <CopyButton value={value} />
+            <div className="flex items-center gap-3">
+              {onToggleCodeFavorite && (
+                <button
+                  type="button"
+                  className="markdown-copy-button"
+                  aria-pressed={isCodeFavorite?.(value) ?? false}
+                  aria-label={
+                    isCodeFavorite?.(value)
+                      ? "Remove command from favorites"
+                      : "Add command to favorites"
+                  }
+                  onClick={() => onToggleCodeFavorite(value)}
+                >
+                  <Star
+                    size={12}
+                    fill={isCodeFavorite?.(value) ? "currentColor" : "none"}
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">Favorite command</span>
+                </button>
+              )}
+              <CopyButton value={value} onCopied={onCopied} />
+            </div>
           </div>
           <pre>
             <code className={className} {...props}>

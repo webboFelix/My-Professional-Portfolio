@@ -10,6 +10,8 @@ import uploadRoutes from "./routes/uploadRoutes.js";
 import statsRoutes from "./routes/statsRoutes.js";
 import portfolioRoutes from "./routes/portfolioRoutes.js";
 import certificateRoutes from "./routes/certificateRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+import cheatsheetRoutes from "./routes/cheatsheetRoutes.js";
 import { getDatabaseClient } from "./db/client.js";
 
 const app = express();
@@ -46,7 +48,7 @@ app.use(
       return callback(new Error("Origin is not allowed by CORS."));
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "X-Certificate-Admin-Token"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
 
@@ -69,6 +71,8 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "1mb" }));
 
 // Routes
+app.use("/api/auth", authRoutes);
+app.use("/api/cheatsheets", cheatsheetRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/labs", labRoutes);
 app.use("/api/projects", projectRoutes);

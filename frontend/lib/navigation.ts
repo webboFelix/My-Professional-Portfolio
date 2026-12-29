@@ -27,7 +27,7 @@ export const portfolioNavigation: PortfolioNavItem[] = [
   { href: "/labs", label: "Labs", icon: FlaskConical },
   { href: "/posts", label: "Posts", icon: FileText },
   { href: "/videos", label: "Videos", icon: Video },
-  { href: "/cheatsheet", label: "Cheatsheets", icon: BookOpen },
+  { href: "/cheatsheets", label: "Cheatsheets", icon: BookOpen },
   { href: "/certifications", label: "Certifications", icon: Award },
   { href: "/logs", label: "Live Logs", icon: Activity },
   { href: "/contact", label: "Contact", icon: Mail },

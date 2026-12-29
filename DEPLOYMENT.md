@@ -16,7 +16,84 @@ to loopback; it is not exposed to other LAN devices by default.
 
 The containers share a Docker bridge network named `cyber-portfolio_portfolio`. Docker DNS resolves `api` to the backend container. Turso, Cloudinary and Resend remain external services. No SQL container is created.
 
-Browser-facing requests use same-origin `/api` paths. The Next.js servers convert those requests to `http://api:5000/api` over Docker service DNS.
+Browser-facing updater requests use same-origin `/api` paths. The updater's
+server-side BFF forwards them to the API; the browser never receives an API
+session token.
+
+## Hosted Vercel + Render administrator authentication
+
+The updater has no registration route. Create the sole administrator once with
+the backend CLI after the API migration is available. The API also applies
+pending additive migrations at startup; migration `0004_administrator_auth.sql`
+does not modify existing portfolio rows.
+
+### Render API environment
+
+Set the existing server-side configuration in Render:
+
+- `NODE_ENV=production`
+- `TURSO_DATABASE_URL`
+- `TURSO_AUTH_TOKEN`
+- `CORS_ORIGIN`: exact public portfolio frontend origins only, such as
+  `https://portfolio.example.com`. Do not use `*` and do not add the updater
+  origin; Vercel calls Render server-to-server.
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+- `RESEND_API_KEY`, `EMAIL_USER`
+- Existing optional upload/conversion settings as needed.
+
+No certificate admin token, API admin token, or session-signing key is needed
+on Render. Login credentials are Argon2id hashes in Turso; sessions are opaque
+random tokens stored only as SHA-256 hashes.
+
+### Vercel updater environment
+
+Set these server-side environment variables for the updater deployment:
+
+- `BACKEND_API_URL=https://<your-render-service>.onrender.com/api`
+- `BFF_COOKIE_SECRET`: generate at least 32 random bytes, for example with
+  `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+
+Vercel sets `NODE_ENV=production` for production deployments.
+The public portfolio's separate Vercel project also needs
+`BACKEND_API_URL=https://<your-render-service>.onrender.com/api` for its
+server-side API rewrite. That URL is configuration, not a credential; it must
+not expose the Render database or Cloudinary secrets.
+
+Never prefix either value with `NEXT_PUBLIC_`. Vercel-to-Render calls use HTTPS.
+The updater encrypts the backend session token into its `HttpOnly`, `Secure`
+production cookie; it never returns the raw token to browser JavaScript.
+Mutating BFF requests also require a same-origin `Origin` header.
+
+### Initial administrator and recovery
+
+From a trusted machine or interactive server shell with backend dependencies
+installed and `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` available:
+
+```sh
+cd backend
+npm ci
+npm run admin:create
+```
+
+The CLI applies migrations idempotently, asks for normalized email and name,
+and prompts twice for a hidden password (minimum 12 characters). It refuses to
+create a second administrator. There are no default credentials or public
+signup endpoints.
+
+For emergency access, use the same trusted backend shell:
+
+```sh
+npm run admin:password-reset
+```
+
+This server-side command asks for the administrator email and a hidden new
+password, updates the Argon2id hash, records an audit event, and revokes every
+existing session. No password-reset email endpoint is exposed.
+
+Deploy the backend first and confirm `/api/health` is healthy, create the
+administrator, then deploy the updater with its two server-side environment
+variables. Sign in at `/login`; all dashboard pages and administrative API
+operations are authenticated at both the updater BFF and the backend.
 
 ## 1. Configure Secrets
 
@@ -33,16 +110,19 @@ Edit `.env` and configure:
 - `CLOUDINARY_CLOUD_NAME`
 - `CLOUDINARY_API_KEY`
 - `CLOUDINARY_API_SECRET`
-- `CERTIFICATE_ADMIN_TOKEN`
+- `BFF_COOKIE_SECRET` (mounted from `SECRETS_DIR/bff_cookie_secret`)
 - `RESEND_API_KEY`
 - `EMAIL_USER`
 
-`CERTIFICATE_ADMIN_TOKEN` must be the same strong value in the API and updater containers. A 32-character minimum is enforced by the application. Never build this value into an image or add it to `.env.example`.
+Generate `BFF_COOKIE_SECRET` with the command above and store it in the
+file-backed secret, not in an image or browser-visible variable. In Docker,
+the updater and API use the private Compose bridge; the hosted Vercel/Render
+deployment must use HTTPS.
 
-`CORS_ORIGIN` must contain the exact browser origins, for example:
+`CORS_ORIGIN` must contain exact public frontend origins, for example:
 
 ```text
-http://localhost:3000,http://localhost:3001
+http://localhost:3000
 ```
 
 ## 2. Local Development
@@ -80,6 +160,89 @@ docker compose up -d
 ```
 
 Compose waits for the API database health check before starting the two Next.js applications.
+
+Create the administrator once in the running API container's interactive
+terminal:
+
+```sh
+docker compose exec api npm run admin:create
+```
+
+The API container uses the same mounted Turso secrets as the running service.
+Do not add administrator creation to startup scripts or container entrypoints.
+
+Seed the initial published Cheatsheets catalog once the API is connected to
+Turso. This command applies pending migrations and adds the eight starter
+disciplines and their reviewed subsections. It is idempotent and does not
+overwrite content that an administrator has edited:
+
+```sh
+docker compose exec api npm run cheatsheets:seed
+```
+
+For local development, run `npm run cheatsheets:seed` from `backend/` after
+configuring its Turso environment. Do not run the seed against production
+without reviewing the starter content and confirming that adding it is intended.
+New guides and later content updates should be managed through the authenticated
+updater at `/cheatsheets`.
+
+### Cheatsheet document migration and Markdown sync
+
+Migration `0006_cheatsheet_markdown_storage.sql` is additive, but the API applies
+pending migrations during startup. Before deploying a backend version that
+contains a new migration, create a private Turso dump and verify that it can be
+restored locally. Do not place the dump in the repository or a public artifact:
+it contains the database's existing portfolio and administrator records.
+
+In PowerShell, authenticate the Turso CLI first, set the database name, and save
+the dump outside the repository:
+
+```powershell
+$databaseName = "your-turso-database"
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$backupDirectory = Join-Path $env:USERPROFILE "turso-backups"
+New-Item -ItemType Directory -Force -Path $backupDirectory | Out-Null
+$backupPath = Join-Path $backupDirectory "before-cheatsheet-documents-$stamp.sql"
+turso db shell $databaseName .dump | Set-Content -Path $backupPath -Encoding utf8
+if ($LASTEXITCODE -ne 0) { throw "Turso database dump failed." }
+```
+
+Verify the dump by restoring it to a new local SQLite file and checking its
+integrity before deploying:
+
+```powershell
+$restorePath = Join-Path $backupDirectory "cheatsheet-restore-check-$stamp.db"
+$readDumpCommand = '.read "' + $backupPath + '"'
+sqlite3 $restorePath $readDumpCommand
+if ($LASTEXITCODE -ne 0) { throw "Local restore check failed." }
+sqlite3 $restorePath "PRAGMA integrity_check;"
+```
+
+Keep the verified dump in access-controlled storage until after the deployment
+and post-migration checks succeed. Then deploy the API; its normal startup
+applies the additive migration. Confirm the API health check and verify the
+`cheatsheet_documents` and `cheatsheet_document_versions` tables before using
+the sync controls.
+
+Markdown files under `content/cheatsheets/` remain the source-controlled
+documents. From `backend/`, `npm run cheatsheets:sync` performs a read-only
+preview by default. The authenticated updater's Cheatsheets page provides the
+same preview, followed by an explicit confirmation field for uploads. Uploads
+use the existing server-side Cloudinary configuration with raw resources;
+unchanged hashes are skipped, changed files receive a new version, and
+confirmed URLs/version metadata are saved to Turso. Failed or pending uploads
+remain visible for retry. The sync never deletes Cloudinary assets or local
+Markdown files.
+
+The CLI upload mode is also explicitly gated:
+
+```powershell
+npm run cheatsheets:sync -- --upload --confirm=SYNC
+```
+
+Run upload mode only after the backup, migration, Cloudinary configuration, and
+preview report have all been verified. Do not copy Cloudinary credentials into
+browser code or updater environment variables.
 
 ## 4. Verify Services
 
@@ -184,9 +347,12 @@ docker compose exec updater node -e "fetch('http://api:5000/api/health').then(r=
 
 The Next.js configuration deliberately uses `http://api:5000/api` for server-side container traffic. Browser requests should use relative `/api` paths.
 
-### Certificate administration fails
+### Administrator sign-in or management requests fail
 
-Confirm the updater and API receive the same strong `CERTIFICATE_ADMIN_TOKEN` and that the API is healthy. Clear the browser certificate-admin cookie after changing the token.
+Confirm the API migration completed, the sole administrator exists, and the
+updater has `BACKEND_API_URL` plus a 32-byte `BFF_COOKIE_SECRET`. Clear the
+`admin_session` cookie after changing the BFF secret. For lost access, run
+`npm run admin:password-reset` from a trusted backend environment.
 
 ### LibreOffice preview conversion fails
 

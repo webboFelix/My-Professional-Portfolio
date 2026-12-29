@@ -1,5 +1,6 @@
 import path from "node:path";
 import cloudinary from "../config/cloudinary.js";
+import { getSecret } from "../config/secrets.js";
 
 const deliveryTypes = new Set(["upload", "private", "authenticated"]);
 
@@ -11,7 +12,7 @@ export function parseCloudinaryRawUrl(value) {
     throw new TypeError("Invalid stored Cloudinary document URL.");
   }
 
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const cloudName = getSecret("cloudinary_cloud_name");
   if (
     url.protocol !== "https:" ||
     url.hostname !== "res.cloudinary.com" ||
