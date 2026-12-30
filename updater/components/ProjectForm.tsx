@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import CloudinaryUpload from "./CloudinaryUpload";
@@ -9,6 +9,9 @@ import { FormSection } from "./ui/FormSection";
 import { useToast } from "./providers/ToastProvider";
 import { useStats } from "./providers/StatsProvider";
 import { Briefcase, Link2, ImageIcon } from "lucide-react";
+import { TagPicker } from "./ui/TagPicker";
+import { useArraySuggestions } from "@/hooks/useTagSuggestions";
+import { searchIconRegistry } from "./icons/IconRegistry";
 
 interface ProjectFormProps {
   initialData?: Record<string, unknown>;
@@ -21,6 +24,20 @@ export default function ProjectForm({ initialData, id }: ProjectFormProps) {
   const { refresh } = useStats();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const savedTechnologies = useArraySuggestions("/projects", "technologies");
+  const technologySuggestions = useMemo(
+    () => [
+      ...new Set([
+        ...savedTechnologies.suggestions,
+        ...searchIconRegistry("").flatMap(({ key, definition }) => [
+          key,
+          definition.label,
+          ...definition.aliases,
+        ]),
+      ]),
+    ],
+    [savedTechnologies.suggestions],
+  );
   const [formData, setFormData] = useState({
     title: (initialData?.title as string) || "",
     description: (initialData?.description as string) || "",
@@ -29,8 +46,8 @@ export default function ProjectForm({ initialData, id }: ProjectFormProps) {
     githubLink: (initialData?.githubLink as string) || "",
     liveLink: (initialData?.liveLink as string) || "",
     technologies: initialData?.technologies
-      ? (initialData.technologies as string[]).join(", ")
-      : "",
+      ? (initialData.technologies as string[])
+      : [],
     coverImage: (initialData?.coverImage as string) || "",
     date:
       (initialData?.date as string)?.split("T")[0] ||
@@ -51,14 +68,15 @@ export default function ProjectForm({ initialData, id }: ProjectFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.technologies.length) {
+      setError("Select or add at least one technology.");
+      return;
+    }
     setLoading(true);
     setError(null);
     const dataToSend = {
       ...formData,
-      technologies: formData.technologies
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
+      technologies: formData.technologies,
       date: new Date(`${formData.date}T00:00:00.000Z`).toISOString(),
     };
     try {
@@ -140,6 +158,7 @@ export default function ProjectForm({ initialData, id }: ProjectFormProps) {
         >
           <Input
             label="GitHub Link"
+            type="url"
             name="githubLink"
             value={formData.githubLink}
             onChange={handleChange}
@@ -147,19 +166,23 @@ export default function ProjectForm({ initialData, id }: ProjectFormProps) {
           />
           <Input
             label="Live Link"
+            type="url"
             name="liveLink"
             value={formData.liveLink}
             onChange={handleChange}
             placeholder="https://..."
           />
-          <Input
+          <TagPicker
             label="Technologies"
-            name="technologies"
             value={formData.technologies}
-            onChange={handleChange}
-            placeholder="React, Node.js, TypeScript"
-            hint="Comma-separated"
-            required
+            suggestions={technologySuggestions}
+            suggestionError={savedTechnologies.error}
+            disabled={loading}
+            placeholder="Search or add a technology"
+            formatNewValue={(value) => value.replace(/\s+/g, " ")}
+            onChange={(technologies) =>
+              setFormData((previous) => ({ ...previous, technologies }))
+            }
           />
         </FormSection>
 

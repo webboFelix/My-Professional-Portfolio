@@ -101,8 +101,8 @@ test("cheatsheet content is public only when published and all management requir
         prerequisites: ["Authorized Linux host"],
         technologies: ["Linux"],
         resources: [],
-        tags: ["linux"],
-        icon: "terminal",
+        tags: ["Linux", "security", "SECURITY"],
+        icon: "linux",
         sortOrder: 0,
         published: false,
       },
@@ -110,6 +110,34 @@ test("cheatsheet content is public only when published and all management requir
     );
     assert.equal(createdDisciplineResponse.status, 201);
     const createdDiscipline = await createdDisciplineResponse.json();
+    assert.equal(createdDiscipline.icon, "linux");
+    assert.deepEqual(JSON.parse(createdDiscipline.tags_json), ["linux", "security"]);
+
+    const updatedDisciplineResponse = await jsonRequest(
+      `/admin/disciplines/${createdDiscipline.id}`,
+      "PUT",
+      { icon: "kali-linux", tags: ["networking", "Networking", "Wireshark"] },
+      sessionToken,
+    );
+    assert.equal(updatedDisciplineResponse.status, 200);
+    const updatedDiscipline = await updatedDisciplineResponse.json();
+    assert.equal(updatedDiscipline.icon, "kali-linux");
+    const savedDiscipline = await (
+      await jsonRequest("/admin/linux", "GET", undefined, sessionToken)
+    ).json();
+    assert.equal(savedDiscipline.icon, "kali-linux");
+    assert.deepEqual(savedDiscipline.tags, ["networking", "wireshark"]);
+    assert.equal(
+      (
+        await jsonRequest(
+          `/admin/disciplines/${createdDiscipline.id}`,
+          "PUT",
+          { icon: "unsupported-brand" },
+          sessionToken,
+        )
+      ).status,
+      400,
+    );
 
     const markdownUploadForm = (dryRun, confirmation) => {
       const form = new FormData();
@@ -198,12 +226,16 @@ test("cheatsheet content is public only when published and all management requir
 
     const publicDisciplines = await (await jsonRequest("", "GET")).json();
     assert.equal(publicDisciplines.length, 1);
+    assert.equal(publicDisciplines[0].icon, "kali-linux");
+    assert.deepEqual(publicDisciplines[0].tags, ["networking", "wireshark"]);
     assert.equal(publicDisciplines[0].sectionCount, 1);
     assert.equal(publicDisciplines[0].commandCount, 1);
 
     const publicDetail = await (
       await jsonRequest("/linux", "GET")
     ).json();
+    assert.equal(publicDetail.icon, "kali-linux");
+    assert.deepEqual(publicDetail.tags, ["networking", "wireshark"]);
     assert.deepEqual(publicDetail.sections.map((section) => section.slug), [
       "host-inventory",
     ]);

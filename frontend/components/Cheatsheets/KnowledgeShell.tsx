@@ -46,7 +46,8 @@ import {
   type CheatsheetSearchResult,
 } from "@/lib/cheatsheets";
 import { useKnowledgeStatus } from "./KnowledgeStatusContext";
-import { getDisciplineIcon, getTechnologyIcon } from "./icons";
+import { DisciplineIcon } from "@/components/icons/DisciplineIcon";
+import { TechnologyIcon } from "@/components/icons/TechnologyIcon";
 import { KnowledgeSearch } from "./KnowledgeSearch";
 import { useKnowledgePreferences } from "./useKnowledgePreferences";
 
@@ -103,6 +104,7 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
   const [disciplines, setDisciplines] = useState<CheatsheetDiscipline[]>([]);
   const [loadError, setLoadError] = useState("");
   const [explorerCollapsed, setExplorerCollapsed] = useState(false);
+  const [explorerOpen, setExplorerOpen] = useState(false);
   const [appNavOpen, setAppNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [disciplineQuery, setDisciplineQuery] = useState("");
@@ -185,26 +187,49 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
       }
       if (event.key === "Escape") {
         setAppNavOpen(false);
+        setExplorerOpen(false);
       }
     };
     window.addEventListener("keydown", onGlobalKeyDown);
     return () => window.removeEventListener("keydown", onGlobalKeyDown);
   }, []);
 
+  useEffect(() => {
+    const compactLayout = window.matchMedia("(max-width: 1023px)");
+    const closeDrawers = (event: MediaQueryListEvent) => {
+      setAppNavOpen(false);
+      setExplorerOpen(false);
+      if (event.matches) setExplorerCollapsed(false);
+    };
+
+    compactLayout.addEventListener("change", closeDrawers);
+    return () => compactLayout.removeEventListener("change", closeDrawers);
+  }, []);
+
   const totals = useMemo(
     () =>
       disciplines.reduce(
         (counts, discipline) => ({
-          sections: counts.sections + discipline.sectionCount,
-          commands: counts.commands + discipline.commandCount,
+          commandReferences: counts.commandReferences + discipline.commandSectionCount,
           tools: counts.tools + discipline.toolCount,
+          guides: counts.guides + discipline.guideCount,
           tutorials: counts.tutorials + (discipline.tutorialCount ?? 0),
           openSource: counts.openSource + (discipline.openSourceCount ?? 0),
         }),
-        { sections: 0, commands: 0, tools: 0, tutorials: 0, openSource: 0 },
+        {
+          commandReferences: 0,
+          tools: 0,
+          guides: 0,
+          tutorials: 0,
+          openSource: 0,
+        },
       ),
     [disciplines],
   );
+  const openSourcePercentage =
+    totals.tools === 0
+      ? "—"
+      : `${Math.round((totals.openSource / totals.tools) * 100)}%`;
   const lastUpdated = useMemo(() => {
     const timestamps = disciplines
       .map((discipline) => Date.parse(discipline.updatedAt))
@@ -217,6 +242,7 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
   const openView = useCallback(
     (view: string) => {
       setAppNavOpen(false);
+      setExplorerOpen(false);
       if (view === "search") {
         setSearchOpen(true);
         return;
@@ -289,7 +315,7 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
       item.view === "tools"
         ? disciplines.reduce((sum, itemDiscipline) => sum + itemDiscipline.toolCount, 0)
         : item.view === "commands"
-          ? totals.commands
+          ? totals.commandReferences
           : item.view === "tutorials"
             ? totals.tutorials
             : null;
@@ -318,7 +344,16 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
           onClick={() => setAppNavOpen(false)}
         />
       )}
+      {explorerOpen && (
+        <button
+          type="button"
+          className="knowledge-explorer-backdrop"
+          aria-label="Close discipline navigation"
+          onClick={() => setExplorerOpen(false)}
+        />
+      )}
       <aside
+        id="knowledge-main-navigation"
         className={`knowledge-app-sidebar ${appNavOpen ? "is-mobile-open" : ""}`}
         aria-label="CyberSecurityHub navigation"
       >
@@ -330,6 +365,15 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
           <span className="knowledge-app-brand-name">CyberSecurityHub</span>
           <span className="knowledge-app-tagline">Hack · Defend · Secure</span>
         </Link>
+        <button
+          type="button"
+          className="knowledge-app-drawer-close"
+          onClick={() => setAppNavOpen(false)}
+          aria-label="Close main navigation"
+        >
+          <X size={15} aria-hidden="true" />
+          Close navigation
+        </button>
 
         <nav className="knowledge-app-navigation" aria-label="Main">
           <button
@@ -409,7 +453,7 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
           <StatusLine label="API" status={health.api} />
           <StatusLine label="Database" status={health.database} />
           <div className="knowledge-status-divider" />
-          <StatusMetric label="Total commands" value={formatCount(totals.commands)} />
+          <StatusMetric label="Command references" value={formatCount(totals.commandReferences)} />
           <StatusMetric label="Categories" value={disciplines.length} />
           <StatusMetric label="Last updated" value={lastUpdated} />
         </div>
@@ -433,11 +477,32 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               className="knowledge-mobile-menu"
-              onClick={() => setAppNavOpen((value) => !value)}
+              onClick={() => {
+                setExplorerOpen(false);
+                setAppNavOpen((value) => !value);
+              }}
               aria-label={appNavOpen ? "Close main navigation" : "Open main navigation"}
               aria-expanded={appNavOpen}
+              aria-controls="knowledge-main-navigation"
             >
               {appNavOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+            <button
+              type="button"
+              className="knowledge-mobile-explorer-toggle"
+              onClick={() => {
+                setAppNavOpen(false);
+                setExplorerOpen((value) => !value);
+              }}
+              aria-label={explorerOpen ? "Close discipline navigation" : "Open discipline navigation"}
+              aria-expanded={explorerOpen}
+              aria-controls="knowledge-discipline-navigation"
+            >
+              {explorerOpen ? (
+                <X size={17} aria-hidden="true" />
+              ) : (
+                <Layers3 size={17} aria-hidden="true" />
+              )}
             </button>
             <button
               type="button"
@@ -511,18 +576,21 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="knowledge-stat-grid" aria-label="Knowledge base statistics">
-            <StatCard label="Commands" value={totals.commands} icon={<Terminal size={19} />} />
+            <StatCard label="Command references" value={totals.commandReferences} icon={<Terminal size={19} />} />
             <StatCard label="Disciplines" value={disciplines.length} icon={<Cloud size={19} />} />
             <StatCard label="Tools" value={totals.tools} icon={<Wrench size={19} />} />
-            <StatCard label="Guides & Tutorials" value={totals.sections} icon={<BookOpen size={19} />} />
+            <StatCard label="Guides & Tutorials" value={totals.guides} icon={<BookOpen size={19} />} />
             <StatCard label="Labs & Exercises" value={totals.tutorials} icon={<FlaskConical size={19} />} />
-            <StatCard label="Open Source" value={totals.openSource} icon={<Star size={19} />} />
+            <StatCard label="Open Source" value={openSourcePercentage} icon={<Star size={19} />} />
           </div>
         </header>
 
         <div className="knowledge-layout">
           <aside
-            className={`knowledge-sidebar ${explorerCollapsed ? "is-collapsed" : ""}`}
+            id="knowledge-discipline-navigation"
+            className={`knowledge-sidebar ${explorerCollapsed ? "is-collapsed" : ""} ${
+              explorerOpen ? "is-mobile-open" : ""
+            }`}
             aria-label="Discipline explorer"
           >
             <div className="knowledge-sidebar-head">
@@ -534,11 +602,35 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
               )}
               <button
                 type="button"
-                onClick={() => setExplorerCollapsed((value) => !value)}
-                aria-label={explorerCollapsed ? "Expand discipline explorer" : "Collapse discipline explorer"}
-                title={explorerCollapsed ? "Expand explorer" : "Collapse explorer"}
+                onClick={() => {
+                  if (window.matchMedia("(max-width: 1023px)").matches) {
+                    setExplorerOpen(false);
+                  } else {
+                    setExplorerCollapsed((value) => !value);
+                  }
+                }}
+                aria-label={
+                  explorerOpen
+                    ? "Close discipline explorer"
+                    : explorerCollapsed
+                      ? "Expand discipline explorer"
+                      : "Collapse discipline explorer"
+                }
+                title={
+                  explorerOpen
+                    ? "Close discipline navigation"
+                    : explorerCollapsed
+                      ? "Expand explorer"
+                      : "Collapse explorer"
+                }
               >
-                {explorerCollapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+                {explorerOpen ? (
+                  <X size={15} />
+                ) : explorerCollapsed ? (
+                  <ChevronRight size={15} />
+                ) : (
+                  <ChevronLeft size={15} />
+                )}
               </button>
             </div>
             {!explorerCollapsed && (
@@ -555,7 +647,6 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
             )}
             <nav aria-label="Cybersecurity disciplines" className="knowledge-discipline-nav">
               {filteredDisciplines.map((discipline) => {
-                const Icon = getDisciplineIcon(discipline.icon);
                 const active = activeDiscipline?.slug === discipline.slug;
                 const expanded = expandedDisciplineSlugs.has(discipline.slug);
                 const sectionResults =
@@ -579,14 +670,21 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
                     <div className="knowledge-discipline-row">
                       <Link
                         href={`/cheatsheets/${encodeURIComponent(discipline.slug)}`}
-                        onClick={() => setAppNavOpen(false)}
+                        onClick={() => {
+                          setAppNavOpen(false);
+                          setExplorerOpen(false);
+                        }}
                         aria-current={currentDisciplineSlug === discipline.slug ? "page" : undefined}
                         title={explorerCollapsed ? discipline.title : undefined}
                         className="knowledge-discipline-link"
                       >
-                        <Icon size={14} aria-hidden="true" />
+                        <DisciplineIcon
+                          name={discipline.icon}
+                          slug={discipline.slug}
+                          size={14}
+                        />
                         {!explorerCollapsed && <span className="truncate">{discipline.title}</span>}
-                        {!explorerCollapsed && <small>{formatCount(discipline.commandCount)}</small>}
+                        {!explorerCollapsed && <small>{formatCount(discipline.commandSectionCount)}</small>}
                       </Link>
                       {!explorerCollapsed && discipline.technologies.length > 0 && (
                         <button
@@ -610,22 +708,18 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
                     {!explorerCollapsed && expanded && (
                       <div className="knowledge-discipline-children">
                         {visibleTechnologies.map((technology) => {
-                          const TechnologyIcon = getTechnologyIcon(technology);
                           return (
                             <Link
                               key={technology}
                               href={`/cheatsheets/${encodeURIComponent(discipline.slug)}?technology=${encodeURIComponent(technology)}`}
                               className="knowledge-discipline-child"
                             >
-                              <TechnologyIcon size={11} aria-hidden="true" />
+                              <TechnologyIcon name={technology} size={11} />
                               <span>{technology}</span>
                             </Link>
                           );
                         })}
                         {sectionResults.map((result) => {
-                          const ResultIcon = getTechnologyIcon(
-                            result.platform || result.type,
-                          );
                           return (
                             <Link
                               key={result.id ?? result.slug}
@@ -633,7 +727,10 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
                               className="knowledge-discipline-child"
                               title={result.description}
                             >
-                              <ResultIcon size={11} aria-hidden="true" />
+                              <TechnologyIcon
+                                name={result.platform || result.type}
+                                size={11}
+                              />
                               <span>{result.title}</span>
                             </Link>
                           );

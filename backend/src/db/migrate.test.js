@@ -14,8 +14,14 @@ test("migrations apply once and enforce document metadata constraints", async ()
       "0004_administrator_auth.sql",
       "0005_cheatsheets.sql",
       "0006_cheatsheet_markdown_storage.sql",
+      "0007_cheatsheet_upload_recovery.sql",
     ]);
     assert.deepEqual(await runMigrations(client), []);
+    const uploadColumns = await client.execute("PRAGMA table_info(cheatsheet_documents)");
+    assert.ok(uploadColumns.rows.some((column) => column.name === "pending_content_hash"));
+    assert.ok(uploadColumns.rows.some((column) => column.name === "pending_file_size"));
+    assert.ok(uploadColumns.rows.some((column) => column.name === "pending_version"));
+    assert.ok(uploadColumns.rows.some((column) => column.name === "pending_public_id"));
 
     await client.execute({
       sql: `INSERT INTO documents (

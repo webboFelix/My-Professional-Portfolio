@@ -188,11 +188,12 @@ updater at `/cheatsheets`.
 
 ### Cheatsheet document migration and Markdown sync
 
-Migration `0006_cheatsheet_markdown_storage.sql` is additive, but the API applies
-pending migrations during startup. Before deploying a backend version that
-contains a new migration, create a private Turso dump and verify that it can be
-restored locally. Do not place the dump in the repository or a public artifact:
-it contains the database's existing portfolio and administrator records.
+Migrations `0006_cheatsheet_markdown_storage.sql` and
+`0007_cheatsheet_upload_recovery.sql` are additive, but the API applies pending
+migrations during startup. Before deploying a backend version that contains a
+new migration, create a private Turso dump and verify that it can be restored
+locally. Do not place the dump in the repository or a public artifact: it
+contains the database's existing portfolio and administrator records.
 
 In PowerShell, authenticate the Turso CLI first, set the database name, and save
 the dump outside the repository:
@@ -229,16 +230,22 @@ documents. From `backend/`, `npm run cheatsheets:sync` performs a read-only
 preview by default. The authenticated updater's Cheatsheets page provides the
 same preview, followed by an explicit confirmation field for uploads. Uploads
 use the existing server-side Cloudinary configuration with raw resources;
-unchanged hashes are skipped, changed files receive a new version, and
-confirmed URLs/version metadata are saved to Turso. Failed or pending uploads
-remain visible for retry. The sync never deletes Cloudinary assets or local
-Markdown files.
+unchanged hashes are skipped, conflicting existing content is preserved by
+default, and explicitly permitted updates receive a new version. Confirmed
+URLs/version metadata are saved to Turso. Failed or pending uploads remain
+visible for retry. The sync never deletes Cloudinary assets or local Markdown
+files.
 
 The CLI upload mode is also explicitly gated:
 
 ```powershell
 npm run cheatsheets:sync -- --upload --confirm=SYNC
 ```
+
+For a single discipline batch, add `--disciplines=cloud-computing,cloud-security`.
+Conflicting existing section/document content is preserved by default. Bulk
+replacement requires both `--allow-updates` and the stronger
+`--confirm=SYNC_AND_UPDATE` confirmation.
 
 Run upload mode only after the backup, migration, Cloudinary configuration, and
 preview report have all been verified. Do not copy Cloudinary credentials into

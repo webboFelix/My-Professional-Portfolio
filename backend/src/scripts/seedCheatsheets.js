@@ -42,12 +42,34 @@ export async function seedCheatsheetContent(
     disciplinesAdded += insertedDiscipline.rowsAffected;
 
     const parent = await client.execute({
-      sql: "SELECT id FROM cheatsheet_disciplines WHERE slug = ?",
+      sql: "SELECT id, technologies_json FROM cheatsheet_disciplines WHERE slug = ?",
       args: [discipline.slug],
     });
     const disciplineId = parent.rows[0]?.id;
     if (!disciplineId) {
       throw new Error(`Could not resolve seeded discipline: ${discipline.slug}`);
+    }
+    let existingTechnologies;
+    try {
+      existingTechnologies = JSON.parse(parent.rows[0].technologies_json);
+    } catch {
+      throw new Error(`Stored technologies are invalid for ${discipline.slug}.`);
+    }
+    if (
+      !Array.isArray(existingTechnologies) ||
+      !existingTechnologies.every((item) => typeof item === "string")
+    ) {
+      throw new Error(`Stored technologies are invalid for ${discipline.slug}.`);
+    }
+    const mergedTechnologies = [...new Set([
+      ...existingTechnologies,
+      ...discipline.technologies,
+    ])];
+    if (mergedTechnologies.length !== existingTechnologies.length) {
+      await client.execute({
+        sql: "UPDATE cheatsheet_disciplines SET technologies_json = ?, updated_at = ? WHERE id = ?",
+        args: [JSON.stringify(mergedTechnologies), now, disciplineId],
+      });
     }
 
     for (const section of discipline.sections) {

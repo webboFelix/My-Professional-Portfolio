@@ -9,6 +9,8 @@ import { Input, Textarea, Checkbox } from "./ui/Input";
 import { Button } from "./ui/Button";
 import { useToast } from "./providers/ToastProvider";
 import { useStats } from "./providers/StatsProvider";
+import { TagPicker } from "./ui/TagPicker";
+import { useTagSuggestions } from "@/hooks/useTagSuggestions";
 
 interface VideoFormProps {
   initialData?: Record<string, unknown>;
@@ -21,6 +23,7 @@ export default function VideoForm({ initialData, id }: VideoFormProps) {
   const { refresh } = useStats();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const tagOptions = useTagSuggestions("/videos");
   const [formData, setFormData] = useState({
     title: (initialData?.title as string) || "",
     slug: (initialData?.slug as string) || "",
@@ -29,7 +32,7 @@ export default function VideoForm({ initialData, id }: VideoFormProps) {
     cloudinaryPublicId: (initialData?.cloudinaryPublicId as string) || "",
     duration: (initialData?.duration as number) || 0,
     thumbnailUrl: (initialData?.thumbnailUrl as string) || "",
-    tags: initialData?.tags ? (initialData.tags as string[]).join(", ") : "",
+    tags: initialData?.tags ? (initialData.tags as string[]) : [],
     date:
       (initialData?.date as string)?.split("T")[0] ||
       new Date().toISOString().split("T")[0],
@@ -80,10 +83,7 @@ export default function VideoForm({ initialData, id }: VideoFormProps) {
     setError(null);
     const dataToSend = {
       ...formData,
-      tags: formData.tags
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
+      tags: formData.tags,
       date: new Date(`${formData.date}T00:00:00.000Z`).toISOString(),
     };
     try {
@@ -149,13 +149,15 @@ export default function VideoForm({ initialData, id }: VideoFormProps) {
         onUpload={handleUpload}
       />
 
-      <Input
+      <TagPicker
         label="Tags"
-        name="tags"
         value={formData.tags}
-        onChange={handleChange}
-        placeholder="tutorial, walkthrough"
-        hint="Comma-separated"
+        suggestions={tagOptions.suggestions}
+        suggestionError={tagOptions.error}
+        disabled={loading}
+        onChange={(tags) =>
+          setFormData((previous) => ({ ...previous, tags }))
+        }
       />
       <Input
         label="Date"

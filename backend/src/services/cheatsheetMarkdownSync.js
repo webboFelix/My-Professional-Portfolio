@@ -378,6 +378,17 @@ function validateUploadResult(result, expectedPublicId, cloudName) {
   return url.toString();
 }
 
+async function verifyCloudinaryAsset(url) {
+  const response = await fetch(url, {
+    method: "HEAD",
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    throw new Error(`Cloudinary asset verification returned HTTP ${response.status}.`);
+  }
+}
+
 async function findDocument(client, disciplineId, slug) {
   const result = await client.execute({
     sql: "SELECT * FROM cheatsheet_documents WHERE discipline_id = ? AND slug = ?",
@@ -388,7 +399,7 @@ async function findDocument(client, disciplineId, slug) {
 
 async function findSection(client, disciplineId, slug) {
   const result = await client.execute({
-    sql: "SELECT id, sort_order FROM cheatsheet_sections WHERE discipline_id = ? AND slug = ?",
+    sql: "SELECT id, sort_order, content_md FROM cheatsheet_sections WHERE discipline_id = ? AND slug = ?",
     args: [disciplineId, slug],
   });
   return result.rows[0] || null;
@@ -426,9 +437,9 @@ async function storePendingDocument(client, options) {
       file.markdownPath,
       existing?.cloudinary_public_id ?? null,
       existing?.cloudinary_url ?? null,
-      existing?.content_hash ?? null,
+      existing?.content_hash ?? file.hash,
       existing?.file_size ?? 0,
-      existing?.version ?? null,
+      existing?.version ?? version,
       file.hash,
       file.fileSize,
       version,
@@ -583,16 +594,32 @@ export async function syncCheatsheetMarkdown({
   uploadAsset,
   uploadedFile,
   allowUploadedUpdate = false,
+  allowExistingUpdates = false,
+  disciplineSlugs,
   cloudName = getSecret("cloudinary_cloud_name"),
+  verifyAsset = verifyCloudinaryAsset,
   now = () => new Date().toISOString(),
 } = {}) {
-  const files = uploadedFile ? [uploadedFile] : await collectMarkdownFiles(contentRoot);
+  const discoveredFiles = uploadedFile ? [uploadedFile] : await collectMarkdownFiles(contentRoot);
+  const selectedDisciplines =
+    disciplineSlugs === undefined ? null : new Set(disciplineSlugs);
+  const files = selectedDisciplines
+    ? discoveredFiles.filter((file) => selectedDisciplines.has(file.metadata.discipline))
+    : discoveredFiles;
+  if (selectedDisciplines && files.length !== discoveredFiles.length) {
+    const found = new Set(discoveredFiles.map((file) => file.metadata.discipline));
+    const missing = [...selectedDisciplines].filter((slug) => !found.has(slug));
+    if (missing.length) {
+      throw new TypeError(`No Markdown documents found for discipline(s): ${missing.join(", ")}.`);
+    }
+  }
   const report = {
     dryRun,
     discovered: files.length,
     unchanged: 0,
     wouldCreate: 0,
     wouldUpdate: 0,
+    preservedExisting: 0,
     uploaded: 0,
     failed: 0,
     results: [],
@@ -640,6 +667,24 @@ export async function syncCheatsheetMarkdown({
       ) {
         report.unchanged += 1;
         report.results.push({ path: file.relativePath, status: "unchanged" });
+        continue;
+      }
+
+      const sectionContentChanged =
+        section && section.content_md.trim() !== file.body;
+      const uploadedDocumentChanged =
+        existing?.status === "uploaded" && existing.content_hash !== file.hash;
+      if (
+        !uploadedFile &&
+        !allowExistingUpdates &&
+        (sectionContentChanged || uploadedDocumentChanged)
+      ) {
+        report.preservedExisting += 1;
+        report.results.push({
+          path: file.relativePath,
+          status: "preserved-existing",
+          error: "Existing content differs; update permission is required to replace it.",
+        });
         continue;
       }
 
@@ -710,6 +755,7 @@ export async function syncCheatsheetMarkdown({
 
       try {
         const url = validateUploadResult(uploadResult, publicId, cloudName);
+        await verifyAsset(url);
         await saveConfirmedDocument(client, {
           file,
           disciplineId,

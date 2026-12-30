@@ -10,6 +10,8 @@ import { FormSection } from "./ui/FormSection";
 import { MarkdownEditor } from "./ui/MarkdownEditor";
 import { useToast } from "./providers/ToastProvider";
 import { useStats } from "./providers/StatsProvider";
+import { TagPicker } from "./ui/TagPicker";
+import { useTagSuggestions } from "@/hooks/useTagSuggestions";
 import { FileText, ImageIcon } from "lucide-react";
 
 interface PostFormProps {
@@ -30,12 +32,13 @@ export default function PostForm({ initialData, id }: PostFormProps) {
     excerpt: (initialData?.excerpt as string) || "",
     wordCount: (initialData?.wordCount as number) || 0,
     readTime: (initialData?.readTime as number) || 0,
-    tags: initialData?.tags ? (initialData.tags as string[]).join(", ") : "",
+    tags: initialData?.tags ? (initialData.tags as string[]) : [],
     published: (initialData?.published as boolean) || false,
     coverImage: (initialData?.coverImage as string) || "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const tagOptions = useTagSuggestions("/posts");
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -58,10 +61,7 @@ export default function PostForm({ initialData, id }: PostFormProps) {
     try {
       const data = {
         ...form,
-        tags: form.tags
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean),
+        tags: form.tags,
         wordCount: Number(form.wordCount),
         readTime: Number(form.readTime),
         date: new Date().toISOString(),
@@ -159,13 +159,15 @@ export default function PostForm({ initialData, id }: PostFormProps) {
               onChange={handleChange}
             />
           </div>
-          <Input
+          <TagPicker
             label="Tags"
-            name="tags"
             value={form.tags}
-            onChange={handleChange}
-            placeholder="hacking, ctf, writeup"
-            hint="Comma-separated"
+            suggestions={tagOptions.suggestions}
+            suggestionError={tagOptions.error}
+            disabled={loading}
+            onChange={(tags) =>
+              setForm((previous) => ({ ...previous, tags }))
+            }
           />
         </FormSection>
 

@@ -1,0 +1,831 @@
+{
+  "fallbackKey": "layers",
+  "icons": {
+    "windows": {
+      "label": "Windows",
+      "library": "lucide",
+      "component": "Monitor",
+      "color": "#0078D4",
+      "aliases": ["Windows 10", "Windows 11", "Microsoft Windows"]
+    },
+    "linux": {
+      "label": "Linux",
+      "library": "simple-icons",
+      "component": "SiLinux",
+      "color": "#FCC624",
+      "aliases": ["GNU/Linux", "Linux Administration"]
+    },
+    "ubuntu": {
+      "label": "Ubuntu",
+      "library": "simple-icons",
+      "component": "SiUbuntu",
+      "color": "#E95420",
+      "aliases": ["Ubuntu Linux"]
+    },
+    "debian": {
+      "label": "Debian",
+      "library": "simple-icons",
+      "component": "SiDebian",
+      "color": "#A81D33",
+      "aliases": ["Debian Linux"]
+    },
+    "kali-linux": {
+      "label": "Kali Linux",
+      "library": "simple-icons",
+      "component": "SiKalilinux",
+      "color": "#557C94",
+      "aliases": ["Kali"]
+    },
+    "red-hat": {
+      "label": "Red Hat",
+      "library": "simple-icons",
+      "component": "SiRedhat",
+      "color": "#EE0000",
+      "aliases": ["Red Hat Enterprise Linux", "RHEL"]
+    },
+    "fedora": {
+      "label": "Fedora",
+      "library": "simple-icons",
+      "component": "SiFedora",
+      "color": "#51A2DA",
+      "aliases": ["Fedora Linux"]
+    },
+    "apple": {
+      "label": "Apple",
+      "library": "simple-icons",
+      "component": "SiApple",
+      "color": "#000000",
+      "aliases": ["macOS", "Mac OS"]
+    },
+    "android": {
+      "label": "Android",
+      "library": "simple-icons",
+      "component": "SiAndroid",
+      "color": "#3DDC84",
+      "aliases": []
+    },
+    "aws": {
+      "label": "AWS",
+      "library": "lucide",
+      "component": "Cloud",
+      "color": "#FF9900",
+      "aliases": ["Amazon Web Services", "Amazon AWS", "AWS CLI"]
+    },
+    "azure": {
+      "label": "Microsoft Azure",
+      "library": "lucide",
+      "component": "Cloud",
+      "color": "#0078D4",
+      "aliases": ["Azure", "Azure CLI", "Microsoft Entra"]
+    },
+    "google-cloud": {
+      "label": "Google Cloud",
+      "library": "simple-icons",
+      "component": "SiGooglecloud",
+      "color": "#4285F4",
+      "aliases": ["GCP", "Google Cloud Platform", "gcloud"]
+    },
+    "cloudflare": {
+      "label": "Cloudflare",
+      "library": "simple-icons",
+      "component": "SiCloudflare",
+      "color": "#F38020",
+      "aliases": []
+    },
+    "digitalocean": {
+      "label": "DigitalOcean",
+      "library": "simple-icons",
+      "component": "SiDigitalocean",
+      "color": "#0080FF",
+      "aliases": ["Digital Ocean"]
+    },
+    "docker": {
+      "label": "Docker",
+      "library": "simple-icons",
+      "component": "SiDocker",
+      "color": "#2496ED",
+      "aliases": ["Docker Engine", "Docker Compose"]
+    },
+    "kubernetes": {
+      "label": "Kubernetes",
+      "library": "simple-icons",
+      "component": "SiKubernetes",
+      "color": "#326CE5",
+      "aliases": ["K8s", "kubectl"]
+    },
+    "terraform": {
+      "label": "Terraform",
+      "library": "simple-icons",
+      "component": "SiTerraform",
+      "color": "#844FBA",
+      "aliases": ["HashiCorp Terraform"]
+    },
+    "ansible": {
+      "label": "Ansible",
+      "library": "simple-icons",
+      "component": "SiAnsible",
+      "color": "#EE0000",
+      "aliases": ["Ansible Automation"]
+    },
+    "cisco": {
+      "label": "Cisco",
+      "library": "simple-icons",
+      "component": "SiCisco",
+      "color": "#1BA0D7",
+      "aliases": ["Cisco IOS"]
+    },
+    "fortinet": {
+      "label": "Fortinet",
+      "library": "simple-icons",
+      "component": "SiFortinet",
+      "color": "#EE3124",
+      "aliases": ["FortiGate"]
+    },
+    "mikrotik": {
+      "label": "MikroTik",
+      "library": "simple-icons",
+      "component": "SiMikrotik",
+      "color": "#293239",
+      "aliases": ["RouterOS"]
+    },
+    "wireshark": {
+      "label": "Wireshark",
+      "library": "simple-icons",
+      "component": "SiWireshark",
+      "color": "#1679A7",
+      "aliases": ["TShark"]
+    },
+    "openvpn": {
+      "label": "OpenVPN",
+      "library": "simple-icons",
+      "component": "SiOpenvpn",
+      "color": "#EA7E20",
+      "aliases": []
+    },
+    "wireguard": {
+      "label": "WireGuard",
+      "library": "simple-icons",
+      "component": "SiWireguard",
+      "color": "#88171A",
+      "aliases": []
+    },
+    "nginx": {
+      "label": "Nginx",
+      "library": "simple-icons",
+      "component": "SiNginx",
+      "color": "#009639",
+      "aliases": ["NGINX"]
+    },
+    "apache": {
+      "label": "Apache",
+      "library": "simple-icons",
+      "component": "SiApache",
+      "color": "#D22128",
+      "aliases": ["Apache HTTP Server"]
+    },
+    "python": {
+      "label": "Python",
+      "library": "simple-icons",
+      "component": "SiPython",
+      "color": "#3776AB",
+      "aliases": ["Python 3"]
+    },
+    "javascript": {
+      "label": "JavaScript",
+      "library": "simple-icons",
+      "component": "SiJavascript",
+      "color": "#F7DF1E",
+      "aliases": ["JS", "ECMAScript"]
+    },
+    "typescript": {
+      "label": "TypeScript",
+      "library": "simple-icons",
+      "component": "SiTypescript",
+      "color": "#3178C6",
+      "aliases": ["TS"]
+    },
+    "react": {
+      "label": "React",
+      "library": "simple-icons",
+      "component": "SiReact",
+      "color": "#61DAFB",
+      "aliases": ["React.js"]
+    },
+    "nextjs": {
+      "label": "Next.js",
+      "library": "simple-icons",
+      "component": "SiNextdotjs",
+      "color": "#000000",
+      "aliases": ["Nextjs", "Next JS"]
+    },
+    "nodejs": {
+      "label": "Node.js",
+      "library": "simple-icons",
+      "component": "SiNodedotjs",
+      "color": "#5FA04E",
+      "aliases": ["Node", "NodeJS"]
+    },
+    "php": {
+      "label": "PHP",
+      "library": "simple-icons",
+      "component": "SiPhp",
+      "color": "#777BB4",
+      "aliases": []
+    },
+    "java": {
+      "label": "Java",
+      "library": "lucide",
+      "component": "Code2",
+      "color": "#38BDF8",
+      "aliases": ["OpenJDK"]
+    },
+    "c": {
+      "label": "C",
+      "library": "simple-icons",
+      "component": "SiC",
+      "color": "#A8B9CC",
+      "aliases": ["C language"]
+    },
+    "cpp": {
+      "label": "C++",
+      "library": "simple-icons",
+      "component": "SiCplusplus",
+      "color": "#00599C",
+      "aliases": ["C plus plus"]
+    },
+    "go": {
+      "label": "Go",
+      "library": "simple-icons",
+      "component": "SiGo",
+      "color": "#00ADD8",
+      "aliases": ["Golang"]
+    },
+    "rust": {
+      "label": "Rust",
+      "library": "simple-icons",
+      "component": "SiRust",
+      "color": "#000000",
+      "aliases": ["Rust Language"]
+    },
+    "html5": {
+      "label": "HTML5",
+      "library": "simple-icons",
+      "component": "SiHtml5",
+      "color": "#E34F26",
+      "aliases": ["HTML"]
+    },
+    "css3": {
+      "label": "CSS3",
+      "library": "simple-icons",
+      "component": "SiCss",
+      "color": "#663399",
+      "aliases": ["CSS"]
+    },
+    "tailwindcss": {
+      "label": "Tailwind CSS",
+      "library": "simple-icons",
+      "component": "SiTailwindcss",
+      "color": "#06B6D4",
+      "aliases": ["Tailwind"]
+    },
+    "git": {
+      "label": "Git",
+      "library": "simple-icons",
+      "component": "SiGit",
+      "color": "#F03C2E",
+      "aliases": ["Git SCM"]
+    },
+    "github": {
+      "label": "GitHub",
+      "library": "simple-icons",
+      "component": "SiGithub",
+      "color": "#181717",
+      "aliases": ["GitHub repository"]
+    },
+    "gitlab": {
+      "label": "GitLab",
+      "library": "simple-icons",
+      "component": "SiGitlab",
+      "color": "#FC6D26",
+      "aliases": []
+    },
+    "github-actions": {
+      "label": "GitHub Actions",
+      "library": "simple-icons",
+      "component": "SiGithubactions",
+      "color": "#2088FF",
+      "aliases": ["GitHub workflow"]
+    },
+    "metasploit": {
+      "label": "Metasploit",
+      "library": "simple-icons",
+      "component": "SiMetasploit",
+      "color": "#2596CD",
+      "aliases": ["Metasploit Framework"]
+    },
+    "burp-suite": {
+      "label": "Burp Suite",
+      "library": "simple-icons",
+      "component": "SiBurpsuite",
+      "color": "#FF6633",
+      "aliases": ["Burp", "Burp Suite Professional", "Burp Suite Community"]
+    },
+    "openssl": {
+      "label": "OpenSSL",
+      "library": "simple-icons",
+      "component": "SiOpenssl",
+      "color": "#721412",
+      "aliases": ["Open SSL"]
+    },
+    "owasp": {
+      "label": "OWASP",
+      "library": "simple-icons",
+      "component": "SiOwasp",
+      "color": "#000000",
+      "aliases": ["OWASP Top 10"]
+    },
+    "nmap": {
+      "label": "Nmap",
+      "library": "lucide",
+      "component": "Network",
+      "color": "#38BDF8",
+      "aliases": ["Network Mapper"]
+    },
+    "wazuh": {
+      "label": "Wazuh",
+      "library": "lucide",
+      "component": "ShieldCheck",
+      "color": "#38BDF8",
+      "aliases": ["Wazuh SIEM"]
+    },
+    "splunk": {
+      "label": "Splunk",
+      "library": "simple-icons",
+      "component": "SiSplunk",
+      "color": "#000000",
+      "aliases": ["Splunk Enterprise Security", "Splunk ES"]
+    },
+    "elastic": {
+      "label": "Elastic",
+      "library": "simple-icons",
+      "component": "SiElastic",
+      "color": "#005571",
+      "aliases": ["Elastic Stack"]
+    },
+    "suricata": {
+      "label": "Suricata",
+      "library": "lucide",
+      "component": "ShieldAlert",
+      "color": "#38BDF8",
+      "aliases": ["Suricata IDS"]
+    },
+    "snort": {
+      "label": "Snort",
+      "library": "simple-icons",
+      "component": "SiSnort",
+      "color": "#F6A7AA",
+      "aliases": ["Snort IDS"]
+    },
+    "zeek": {
+      "label": "Zeek",
+      "library": "lucide",
+      "component": "Network",
+      "color": "#38BDF8",
+      "aliases": ["Zeek Network Security Monitor"]
+    },
+    "yara": {
+      "label": "YARA",
+      "library": "lucide",
+      "component": "FileSearch",
+      "color": "#38BDF8",
+      "aliases": ["YARA Rules"]
+    },
+    "postgresql": {
+      "label": "PostgreSQL",
+      "library": "simple-icons",
+      "component": "SiPostgresql",
+      "color": "#4169E1",
+      "aliases": ["Postgres", "psql"]
+    },
+    "mysql": {
+      "label": "MySQL",
+      "library": "simple-icons",
+      "component": "SiMysql",
+      "color": "#4479A1",
+      "aliases": []
+    },
+    "mongodb": {
+      "label": "MongoDB",
+      "library": "simple-icons",
+      "component": "SiMongodb",
+      "color": "#47A248",
+      "aliases": ["Mongo"]
+    },
+    "redis": {
+      "label": "Redis",
+      "library": "simple-icons",
+      "component": "SiRedis",
+      "color": "#FF4438",
+      "aliases": []
+    },
+    "sqlite": {
+      "label": "SQLite",
+      "library": "simple-icons",
+      "component": "SiSqlite",
+      "color": "#003B57",
+      "aliases": []
+    },
+    "supabase": {
+      "label": "Supabase",
+      "library": "simple-icons",
+      "component": "SiSupabase",
+      "color": "#3FCF8E",
+      "aliases": []
+    },
+    "turso": {
+      "label": "Turso",
+      "library": "simple-icons",
+      "component": "SiTurso",
+      "color": "#4FF8D2",
+      "aliases": ["Turso SQLite"]
+    },
+    "jenkins": {
+      "label": "Jenkins",
+      "library": "simple-icons",
+      "component": "SiJenkins",
+      "color": "#D24939",
+      "aliases": ["Jenkins CI"]
+    },
+    "vercel": {
+      "label": "Vercel",
+      "library": "simple-icons",
+      "component": "SiVercel",
+      "color": "#000000",
+      "aliases": []
+    },
+    "cloudinary": {
+      "label": "Cloudinary",
+      "library": "simple-icons",
+      "component": "SiCloudinary",
+      "color": "#3448C5",
+      "aliases": []
+    },
+    "autopsy": {
+      "label": "Autopsy",
+      "library": "lucide",
+      "component": "Microscope",
+      "color": "#38BDF8",
+      "aliases": ["Autopsy Forensics"]
+    },
+    "volatility": {
+      "label": "Volatility",
+      "library": "lucide",
+      "component": "FileSearch",
+      "color": "#38BDF8",
+      "aliases": ["Volatility Framework"]
+    },
+    "thehive": {
+      "label": "TheHive",
+      "library": "lucide",
+      "component": "Workflow",
+      "color": "#38BDF8",
+      "aliases": ["The Hive"]
+    },
+    "cortex": {
+      "label": "Cortex",
+      "library": "lucide",
+      "component": "Cpu",
+      "color": "#38BDF8",
+      "aliases": ["Cortex analyzers"]
+    },
+    "grafana": {
+      "label": "Grafana",
+      "library": "simple-icons",
+      "component": "SiGrafana",
+      "color": "#F46800",
+      "aliases": []
+    },
+    "prometheus": {
+      "label": "Prometheus",
+      "library": "simple-icons",
+      "component": "SiPrometheus",
+      "color": "#E6522C",
+      "aliases": ["Prometheus monitoring"]
+    },
+    "opensearch": {
+      "label": "OpenSearch",
+      "library": "simple-icons",
+      "component": "SiOpensearch",
+      "color": "#005EB8",
+      "aliases": ["OpenSearch Dashboards"]
+    },
+    "elasticsearch": {
+      "label": "Elasticsearch",
+      "library": "simple-icons",
+      "component": "SiElasticsearch",
+      "color": "#005571",
+      "aliases": ["Elasticsearch Stack"]
+    },
+    "cloud": {
+      "label": "Cloud",
+      "library": "lucide",
+      "component": "Cloud",
+      "color": "#38BDF8",
+      "aliases": ["Cloud computing"]
+    },
+    "cloud-cog": {
+      "label": "Cloud security",
+      "library": "lucide",
+      "component": "CloudCog",
+      "color": "#38BDF8",
+      "aliases": ["Cloud security"]
+    },
+    "network": {
+      "label": "Network",
+      "library": "lucide",
+      "component": "Network",
+      "color": "#38BDF8",
+      "aliases": ["Networking"]
+    },
+    "router": {
+      "label": "Router",
+      "library": "lucide",
+      "component": "Router",
+      "color": "#38BDF8",
+      "aliases": ["Network security"]
+    },
+    "globe": {
+      "label": "Web",
+      "library": "lucide",
+      "component": "Globe2",
+      "color": "#38BDF8",
+      "aliases": ["Web security", "Web application security"]
+    },
+    "braces": {
+      "label": "API",
+      "library": "lucide",
+      "component": "Braces",
+      "color": "#38BDF8",
+      "aliases": ["API security"]
+    },
+    "layers": {
+      "label": "Infrastructure",
+      "library": "lucide",
+      "component": "Layers3",
+      "color": "#A78BFA",
+      "aliases": ["Infrastructure layers", "fallback"]
+    },
+    "shield-check": {
+      "label": "Shield check",
+      "library": "lucide",
+      "component": "ShieldCheck",
+      "color": "#34D399",
+      "aliases": ["SOC", "Blue Team", "Security operations"]
+    },
+    "microscope": {
+      "label": "Microscope",
+      "library": "lucide",
+      "component": "Microscope",
+      "color": "#A78BFA",
+      "aliases": ["Digital forensics"]
+    },
+    "bug": {
+      "label": "Bug",
+      "library": "lucide",
+      "component": "Bug",
+      "color": "#FB7185",
+      "aliases": ["Penetration testing"]
+    },
+    "shield-alert": {
+      "label": "Shield alert",
+      "library": "lucide",
+      "component": "ShieldAlert",
+      "color": "#FBBF24",
+      "aliases": ["Vulnerability management"]
+    },
+    "file-search": {
+      "label": "File search",
+      "library": "lucide",
+      "component": "FileSearch",
+      "color": "#A78BFA",
+      "aliases": ["YARA", "Malware triage"]
+    },
+    "key-round": {
+      "label": "Key",
+      "library": "lucide",
+      "component": "KeyRound",
+      "color": "#FBBF24",
+      "aliases": ["Cryptography", "Encryption"]
+    },
+    "search": {
+      "label": "Search",
+      "library": "lucide",
+      "component": "Search",
+      "color": "#38BDF8",
+      "aliases": ["OSINT", "Open-source intelligence"]
+    },
+    "database": {
+      "label": "Database",
+      "library": "lucide",
+      "component": "Database",
+      "color": "#38BDF8",
+      "aliases": ["Database security"]
+    },
+    "wifi": {
+      "label": "Wi-Fi",
+      "library": "lucide",
+      "component": "Wifi",
+      "color": "#38BDF8",
+      "aliases": ["Wireless", "Wireless security"]
+    },
+    "clipboard-check": {
+      "label": "Compliance checklist",
+      "library": "lucide",
+      "component": "ClipboardCheck",
+      "color": "#34D399",
+      "aliases": ["GRC", "Compliance"]
+    },
+    "hard-drive": {
+      "label": "Hard drive",
+      "library": "lucide",
+      "component": "HardDrive",
+      "color": "#94A3B8",
+      "aliases": ["Backup and recovery"]
+    },
+    "workflow": {
+      "label": "Workflow",
+      "library": "lucide",
+      "component": "Workflow",
+      "color": "#A78BFA",
+      "aliases": ["Automation"]
+    },
+    "fingerprint": {
+      "label": "Fingerprint",
+      "library": "lucide",
+      "component": "Fingerprint",
+      "color": "#38BDF8",
+      "aliases": ["IAM", "Identity and access management"]
+    },
+    "siren": {
+      "label": "Incident response",
+      "library": "lucide",
+      "component": "Siren",
+      "color": "#FB7185",
+      "aliases": ["Incident response"]
+    },
+    "shield": {
+      "label": "Shield",
+      "library": "lucide",
+      "component": "Shield",
+      "color": "#34D399",
+      "aliases": ["Security fundamentals"]
+    },
+    "terminal": {
+      "label": "Terminal",
+      "library": "lucide",
+      "component": "Terminal",
+      "color": "#34D399",
+      "aliases": ["Shell", "Command line"]
+    },
+    "lock": {
+      "label": "Lock",
+      "library": "lucide",
+      "component": "LockKeyhole",
+      "color": "#38BDF8",
+      "aliases": ["Access control"]
+    },
+    "activity": {
+      "label": "Activity",
+      "library": "lucide",
+      "component": "Activity",
+      "color": "#38BDF8",
+      "aliases": ["Monitoring"]
+    },
+    "cpu": {
+      "label": "Processor",
+      "library": "lucide",
+      "component": "Cpu",
+      "color": "#A78BFA",
+      "aliases": ["AI", "Machine learning"]
+    },
+    "code": {
+      "label": "Code",
+      "library": "lucide",
+      "component": "Code2",
+      "color": "#38BDF8",
+      "aliases": ["Programming"]
+    },
+    "file-code": {
+      "label": "Code file",
+      "library": "lucide",
+      "component": "FileCode2",
+      "color": "#38BDF8",
+      "aliases": ["Source code"]
+    },
+    "fallback": {
+      "label": "Default",
+      "library": "lucide",
+      "component": "CircleHelp",
+      "color": "#94A3B8",
+      "aliases": []
+    }
+  },
+  "categories": {
+    "operating-systems": {
+      "label": "Operating systems",
+      "keys": ["windows", "linux", "apple", "android"]
+    },
+    "linux-distributions": {
+      "label": "Linux distributions",
+      "keys": ["ubuntu", "debian", "kali-linux", "red-hat", "fedora"]
+    },
+    "cloud-platforms": {
+      "label": "Cloud platforms",
+      "keys": ["aws", "azure", "google-cloud", "cloudflare", "digitalocean"]
+    },
+    "networking": {
+      "label": "Networking",
+      "keys": ["network", "router", "cisco", "fortinet", "mikrotik", "wireshark", "openvpn", "wireguard", "nginx", "apache"]
+    },
+    "cybersecurity": {
+      "label": "Cybersecurity",
+      "keys": ["metasploit", "burp-suite", "openssl", "owasp", "nmap", "wazuh", "splunk", "elastic", "suricata", "snort", "zeek", "yara"]
+    },
+    "programming-languages": {
+      "label": "Programming languages",
+      "keys": ["python", "javascript", "typescript", "php", "java", "c", "cpp", "go", "rust", "html5", "css3"]
+    },
+    "frameworks-runtimes": {
+      "label": "Frameworks and runtimes",
+      "keys": ["react", "nextjs", "nodejs", "tailwindcss"]
+    },
+    "databases": {
+      "label": "Databases",
+      "keys": ["postgresql", "mysql", "mongodb", "redis", "sqlite", "supabase", "turso"]
+    },
+    "devops-containers": {
+      "label": "DevOps and containers",
+      "keys": ["docker", "kubernetes", "terraform", "ansible", "git", "github", "gitlab", "github-actions", "jenkins", "vercel", "cloudinary"]
+    },
+    "forensics-monitoring": {
+      "label": "Forensics and monitoring",
+      "keys": ["autopsy", "volatility", "thehive", "cortex", "grafana", "prometheus", "opensearch", "elasticsearch"]
+    },
+    "general-interface": {
+      "label": "General interface",
+      "keys": ["cloud", "cloud-cog", "network", "router", "globe", "braces", "layers", "shield-check", "microscope", "bug", "shield-alert", "file-search", "key-round", "search", "database", "wifi", "clipboard-check", "hard-drive", "workflow", "fingerprint", "siren", "shield", "terminal", "lock", "activity", "cpu", "code", "file-code", "fallback"]
+    }
+  },
+  "disciplines": {
+    "linux": "linux",
+    "windows": "windows",
+    "networking": "router",
+    "network-security": "network",
+    "cloud-computing": "cloud",
+    "cloud-security": "cloud-cog",
+    "web-security": "globe",
+    "penetration-testing": "bug",
+    "api-security": "braces",
+    "devops": "layers",
+    "devsecops": "github-actions",
+    "database-security": "database",
+    "scripting-automation": "workflow",
+    "soc-blue-team": "shield-check",
+    "digital-forensics": "microscope",
+    "vulnerability-management": "shield-alert",
+    "cryptography": "key-round",
+    "iam": "fingerprint",
+    "incident-response": "siren",
+    "osint": "search",
+    "malware-analysis": "file-search",
+    "grc": "clipboard-check",
+    "wireless-security": "wifi",
+    "security-fundamentals": "shield"
+  },
+  "legacyDisciplineDefaults": {
+    "linux": "terminal",
+    "windows": "monitor",
+    "networking": "network",
+    "network-security": "shield",
+    "cloud-computing": "cloud",
+    "cloud-security": "lock",
+    "web-security": "globe",
+    "penetration-testing": "clipboard-check",
+    "api-security": "code",
+    "devops": "layers",
+    "devsecops": "shield",
+    "database-security": "database",
+    "scripting-automation": "terminal",
+    "soc-blue-team": "activity",
+    "digital-forensics": "search",
+    "vulnerability-management": "bug",
+    "cryptography": "lock",
+    "iam": "identity",
+    "incident-response": "activity",
+    "osint": "search",
+    "malware-analysis": "bug",
+    "grc": "clipboard-check",
+    "wireless-security": "wireless",
+    "security-fundamentals": "shield"
+  }
+}

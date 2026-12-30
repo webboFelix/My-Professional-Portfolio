@@ -13,10 +13,13 @@ import {
   syncUploadedCheatsheetMarkdown,
 } from "./cheatsheetMarkdownSync.js";
 
-function markdown(body = "## Overview\n\nRead-only reference content.") {
+function markdown(
+  body = "## Overview\n\nRead-only reference content.",
+  { slug = "host-inventory", title = "Host inventory" } = {},
+) {
   return `---
-title: "Host inventory"
-slug: "host-inventory"
+title: "${title}"
+slug: "${slug}"
 discipline: "linux"
 category: "command"
 description: "A read-only Linux host baseline."
@@ -76,6 +79,7 @@ test("single-file Markdown uploads preview first, preserve metadata, and require
       published: true,
     },
     cloudName: "test-cloud",
+    verifyAsset: async () => {},
   };
 
   const preview = await syncUploadedCheatsheetMarkdown(options);
@@ -166,8 +170,12 @@ test("Markdown sync is dry-run by default, retries safely, versions changes, and
   await seedCheatsheetContent(initialCheatsheetSeed, client);
   const linuxDirectory = path.join(contentRoot, "linux");
   await mkdir(linuxDirectory);
-  const documentPath = path.join(linuxDirectory, "host-inventory.md");
-  await writeFile(documentPath, markdown(), "utf8");
+  const documentPath = path.join(linuxDirectory, "additional-baseline.md");
+  const initialMarkdown = markdown(undefined, {
+    slug: "additional-baseline",
+    title: "Additional baseline",
+  });
+  await writeFile(documentPath, initialMarkdown, "utf8");
 
   const preview = await syncCheatsheetMarkdown({
     client,
@@ -184,12 +192,19 @@ test("Markdown sync is dry-run by default, retries safely, versions changes, and
     contentRoot,
     dryRun: false,
     cloudName: "test-cloud",
-    uploadAsset: async () => {
+    uploadAsset: async (_content, options) => {
       uploadAttempts += 1;
-      throw new Error("transport details are not returned to the caller");
+      return {
+        public_id: options.publicId,
+        secure_url: `https://res.cloudinary.com/test-cloud/raw/upload/${options.publicId}.md`,
+      };
+    },
+    verifyAsset: async () => {
+      throw new Error("the uploaded asset is not accessible yet");
     },
   });
   assert.equal(failedUpload.failed, 1);
+  assert.match(failedUpload.results[0].error, /Upload may exist/);
   let row = (await client.execute(
     "SELECT status, pending_version, pending_public_id FROM cheatsheet_documents",
   )).rows[0];
@@ -201,6 +216,7 @@ test("Markdown sync is dry-run by default, retries safely, versions changes, and
     contentRoot,
     dryRun: false,
     cloudName: "test-cloud",
+    verifyAsset: async () => {},
     uploadAsset: async (_content, options) => {
       uploadAttempts += 1;
       return {
@@ -229,12 +245,34 @@ test("Markdown sync is dry-run by default, retries safely, versions changes, and
   });
   assert.equal(unchanged.unchanged, 1);
 
-  await writeFile(documentPath, markdown("## Overview\n\nUpdated reference content."), "utf8");
-  const updated = await syncCheatsheetMarkdown({
+  const revisedMarkdown = markdown("## Overview\n\nUpdated reference content.", {
+    slug: "additional-baseline",
+    title: "Additional baseline",
+  });
+  await writeFile(documentPath, revisedMarkdown, "utf8");
+  const preserved = await syncCheatsheetMarkdown({
     client,
     contentRoot,
     dryRun: false,
     cloudName: "test-cloud",
+    uploadAsset: async () => {
+      throw new Error("Existing content must not upload without update permission.");
+    },
+  });
+  assert.equal(preserved.preservedExisting, 1);
+  assert.equal(preserved.results[0].status, "preserved-existing");
+  const unchangedSection = await client.execute(
+    "SELECT content_md FROM cheatsheet_sections WHERE slug = 'additional-baseline' AND discipline_id = (SELECT id FROM cheatsheet_disciplines WHERE slug = 'linux')",
+  );
+  assert.equal(unchangedSection.rows[0].content_md, "## Overview\n\nRead-only reference content.");
+
+  const updated = await syncCheatsheetMarkdown({
+    client,
+    contentRoot,
+    dryRun: false,
+    allowExistingUpdates: true,
+    cloudName: "test-cloud",
+    verifyAsset: async () => {},
     uploadAsset: async (_content, options) => ({
       public_id: options.publicId,
       secure_url: `https://res.cloudinary.com/test-cloud/raw/upload/${options.publicId}.md`,
@@ -247,7 +285,7 @@ test("Markdown sync is dry-run by default, retries safely, versions changes, and
   );
   assert.deepEqual(versions.rows.map((version) => version.version), ["1.0.0", "1.0.1"]);
   const section = await client.execute(
-    "SELECT content_md FROM cheatsheet_sections WHERE slug = 'host-inventory' AND discipline_id = (SELECT id FROM cheatsheet_disciplines WHERE slug = 'linux')",
+    "SELECT content_md FROM cheatsheet_sections WHERE slug = 'additional-baseline' AND discipline_id = (SELECT id FROM cheatsheet_disciplines WHERE slug = 'linux')",
   );
   assert.equal(section.rows[0].content_md, "## Overview\n\nUpdated reference content.");
 });

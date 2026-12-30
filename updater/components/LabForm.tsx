@@ -11,6 +11,8 @@ import { MarkdownEditor } from "./ui/MarkdownEditor";
 import { useToast } from "./providers/ToastProvider";
 import { useStats } from "./providers/StatsProvider";
 import { BookOpen, Zap, FileText, ImageIcon } from "lucide-react";
+import { TagPicker } from "./ui/TagPicker";
+import { useTagSuggestions } from "@/hooks/useTagSuggestions";
 
 interface LabFormProps {
   initialData?: Record<string, unknown>;
@@ -23,6 +25,7 @@ export default function LabForm({ initialData, id }: LabFormProps) {
   const { refresh } = useStats();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const tagOptions = useTagSuggestions("/labs");
   const [formData, setFormData] = useState({
     title: (initialData?.title as string) || "",
     slug: (initialData?.slug as string) || "",
@@ -34,7 +37,7 @@ export default function LabForm({ initialData, id }: LabFormProps) {
     content: (initialData?.content as string) || "",
     difficulty: (initialData?.difficulty as string) || "Easy",
     platform: (initialData?.platform as string) || "HTB",
-    tags: initialData?.tags ? (initialData.tags as string[]).join(", ") : "",
+    tags: initialData?.tags ? (initialData.tags as string[]) : [],
     coverImage: (initialData?.coverImage as string) || "",
     published: (initialData?.published as boolean) || false,
   });
@@ -66,10 +69,7 @@ export default function LabForm({ initialData, id }: LabFormProps) {
     setError(null);
     const dataToSend = {
       ...formData,
-      tags: formData.tags
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
+      tags: formData.tags,
       date: new Date(`${formData.date}T00:00:00.000Z`).toISOString(),
     };
     try {
@@ -163,13 +163,15 @@ export default function LabForm({ initialData, id }: LabFormProps) {
               <option>Other</option>
             </Select>
           </div>
-          <Input
+          <TagPicker
             label="Tags"
-            name="tags"
             value={formData.tags}
-            onChange={handleChange}
-            placeholder="linux, web, privilege-escalation"
-            hint="Comma-separated"
+            suggestions={tagOptions.suggestions}
+            suggestionError={tagOptions.error}
+            disabled={loading}
+            onChange={(tags) =>
+              setFormData((previous) => ({ ...previous, tags }))
+            }
           />
         </FormSection>
 

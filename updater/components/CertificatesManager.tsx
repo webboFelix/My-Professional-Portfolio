@@ -17,6 +17,7 @@ import { Checkbox, Input, Select, Textarea } from "@/components/ui/Input";
 import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/providers/ToastProvider";
+import { TagPicker } from "@/components/ui/TagPicker";
 
 interface Certificate {
   id: string;
@@ -73,7 +74,7 @@ export default function CertificatesManager() {
     credentialId: "",
     credentialUrl: "",
     description: "",
-    skills: "",
+    skills: [] as string[],
     verificationStatus: "not_provided",
     status: "draft" as "draft" | "published",
     isFeatured: false,
@@ -135,10 +136,7 @@ export default function CertificatesManager() {
       "metadata",
       JSON.stringify({
         ...form,
-        skills: form.skills
-          .split(",")
-          .map((skill) => skill.trim())
-          .filter(Boolean),
+        skills: form.skills,
         expiryDate: form.doesNotExpire ? null : form.expiryDate || null,
       }),
     );
@@ -158,7 +156,7 @@ export default function CertificatesManager() {
         credentialId: "",
         credentialUrl: "",
         description: "",
-        skills: "",
+        skills: [],
         verificationStatus: "not_provided",
         status: "draft",
         isFeatured: false,
@@ -195,6 +193,20 @@ export default function CertificatesManager() {
       setUpdatingId(null);
     }
   };
+
+  const certificateCategories = [
+    ...new Set(
+      certificates
+        .map((certificate) => certificate.category?.trim())
+        .filter((category): category is string => Boolean(category)),
+    ),
+  ].sort((left, right) => left.localeCompare(right));
+  const issuers = [
+    ...new Set(certificates.map((certificate) => certificate.issuer.trim()).filter(Boolean)),
+  ].sort((left, right) => left.localeCompare(right));
+  const skillSuggestions = [
+    ...new Set(certificates.flatMap((certificate) => certificate.skills)),
+  ].sort((left, right) => left.localeCompare(right));
 
   return (
     <div>
@@ -233,15 +245,23 @@ export default function CertificatesManager() {
                   maxLength={256}
                   required
                 />
-                <Input
-                  label="Issuing organization"
-                  value={form.issuer}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, issuer: event.target.value }))
-                  }
-                  maxLength={256}
-                  required
-                />
+                <div>
+                  <Input
+                    label="Issuing organization"
+                    list="certificate-issuer-options"
+                    value={form.issuer}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, issuer: event.target.value }))
+                    }
+                    maxLength={256}
+                    required
+                  />
+                  <datalist id="certificate-issuer-options">
+                    {issuers.map((issuer) => (
+                      <option key={issuer} value={issuer} />
+                    ))}
+                  </datalist>
+                </div>
                 <Input
                   label="Issue date"
                   type="date"
@@ -260,15 +280,23 @@ export default function CertificatesManager() {
                   }
                   disabled={form.doesNotExpire}
                 />
-                <Input
-                  label="Category"
-                  value={form.category}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, category: event.target.value }))
-                  }
-                  maxLength={80}
-                  placeholder="Cloud security"
-                />
+                <div>
+                  <Input
+                    label="Category"
+                    list="certificate-category-options"
+                    value={form.category}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, category: event.target.value }))
+                    }
+                    maxLength={80}
+                    placeholder="Cloud security"
+                  />
+                  <datalist id="certificate-category-options">
+                    {certificateCategories.map((category) => (
+                      <option key={category} value={category} />
+                    ))}
+                  </datalist>
+                </div>
                 <Input
                   label="Credential ID"
                   value={form.credentialId}
@@ -286,13 +314,16 @@ export default function CertificatesManager() {
                   }
                   placeholder="https://..."
                 />
-                <Input
-                  label="Skills (comma separated)"
+                <TagPicker
+                  label="Skills"
                   value={form.skills}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, skills: event.target.value }))
+                  suggestions={skillSuggestions}
+                  disabled={submitting}
+                  placeholder="Search or add a skill"
+                  formatNewValue={(value) => value.replace(/\s+/g, " ")}
+                  onChange={(skills) =>
+                    setForm((current) => ({ ...current, skills }))
                   }
-                  placeholder="Cloud security, IAM"
                 />
                 <Select
                   label="Verification status"

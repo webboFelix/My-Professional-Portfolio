@@ -8,13 +8,21 @@ import { exportCheatsheetMarkdown } from "./exportCheatsheetsToMarkdown.js";
 
 test("Markdown export creates source files and preserves existing edits", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "cheatsheet-export-"));
+  const expectedDocuments = initialCheatsheetSeed.reduce(
+    (count, discipline) => count + discipline.sections.length + 1,
+    0,
+  );
   try {
     const first = await exportCheatsheetMarkdown(
       initialCheatsheetSeed,
       directory,
       "2026-12-29",
     );
-    assert.deepEqual(first, { discovered: 32, created: 32, preserved: 0 });
+    assert.deepEqual(first, {
+      discovered: expectedDocuments,
+      created: expectedDocuments,
+      preserved: 0,
+    });
 
     const sectionPath = path.join(
       directory,
@@ -32,7 +40,11 @@ test("Markdown export creates source files and preserves existing edits", async 
       directory,
       "2026-12-29",
     );
-    assert.deepEqual(second, { discovered: 32, created: 0, preserved: 32 });
+    assert.deepEqual(second, {
+      discovered: expectedDocuments,
+      created: 0,
+      preserved: expectedDocuments,
+    });
     assert.equal(await readFile(sectionPath, "utf8"), "locally maintained content\n");
   } finally {
     await rm(directory, { recursive: true, force: true });

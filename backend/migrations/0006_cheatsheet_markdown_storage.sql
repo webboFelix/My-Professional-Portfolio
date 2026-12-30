@@ -14,14 +14,9 @@ CREATE TABLE cheatsheet_documents (
   ),
   resource_type TEXT NOT NULL DEFAULT 'raw' CHECK (resource_type = 'raw'),
   file_format TEXT NOT NULL DEFAULT 'md' CHECK (file_format = 'md'),
-  content_hash TEXT CHECK (content_hash IS NULL OR length(content_hash) = 64),
+  content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
   file_size INTEGER NOT NULL DEFAULT 0 CHECK (file_size >= 0),
-  version TEXT,
-  pending_content_hash TEXT
-    CHECK (pending_content_hash IS NULL OR length(pending_content_hash) = 64),
-  pending_file_size INTEGER CHECK (pending_file_size IS NULL OR pending_file_size >= 0),
-  pending_version TEXT,
-  pending_public_id TEXT UNIQUE,
+  version TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'uploaded', 'failed')),
   is_published INTEGER NOT NULL DEFAULT 0 CHECK (is_published IN (0, 1)),

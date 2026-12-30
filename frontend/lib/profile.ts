@@ -63,12 +63,12 @@ export const skillGroups = [
 ];
 
 export const focusAreas = [
-  { icon: "🎯", label: "SOC & Vulnerability Assessments" },
-  { icon: "🌐", label: "Web App Testing" },
-  { icon: "📡", label: "Network Recon" },
-  { icon: "☁️", label: "Cloud Security" },
-  { icon: "⚙️", label: "Automation" },
-  { icon: "🛡️", label: "Risk Mitigation" },
+  { icon: "shield-alert", label: "SOC & Vulnerability Assessments" },
+  { icon: "globe", label: "Web App Testing" },
+  { icon: "network", label: "Network Recon" },
+  { icon: "cloud-cog", label: "Cloud Security" },
+  { icon: "workflow", label: "Automation" },
+  { icon: "shield-check", label: "Risk Mitigation" },
 ];
 
 export const tools = [

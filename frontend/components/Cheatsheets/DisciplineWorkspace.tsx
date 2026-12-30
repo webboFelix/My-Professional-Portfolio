@@ -41,10 +41,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import { MarkdownRenderer } from "@/components/UI/MarkdownRenderer";
 import {
   getCheatsheetDiscipline,
+  listCheatsheetEntries,
   type CheatsheetDiscipline,
+  type CheatsheetListEntry,
   type CheatsheetSection,
 } from "@/lib/cheatsheets";
-import { getDisciplineIcon, getTechnologyIcon } from "./icons";
+import { DisciplineIcon } from "@/components/icons/DisciplineIcon";
+import { TechnologyIcon } from "@/components/icons/TechnologyIcon";
 import {
   adjacentItem,
   boundaryDirection,
@@ -280,15 +283,11 @@ export function DisciplineWorkspace({
   const technologyTabs = Array.from(technologyTabNames).filter((technology) =>
     discipline.sections.some((section) => matchesTechnology(section, technology)),
   );
-  const totalCommands = discipline.sections.reduce(
-    (total, section) => total + section.commandCount,
-    0,
-  );
+  const commandReferenceCount = discipline.commandSectionCount;
   const heroDescription =
     discipline.slug === "cloud-computing"
       ? "Master cloud platforms and secure them effectively"
       : discipline.description;
-  const DisciplineIcon = getDisciplineIcon(discipline.icon);
   const disciplineItem = {
     key: `discipline:${discipline.id}`,
     id: discipline.id,
@@ -372,7 +371,11 @@ export function DisciplineWorkspace({
         <div className="knowledge-reading-column">
           <section className="knowledge-discipline-hero">
             <div className="knowledge-discipline-hero-icon">
-              <DisciplineIcon size={42} />
+              <DisciplineIcon
+                name={discipline.icon}
+                slug={discipline.slug}
+                size={42}
+              />
               {discipline.slug === "cloud-computing" && (
                 <LockKeyhole className="knowledge-cloud-lock" size={17} aria-hidden="true" />
               )}
@@ -386,7 +389,7 @@ export function DisciplineWorkspace({
               <p>{heroDescription}</p>
               <div className="knowledge-hero-tags">
                 <span>{discipline.sectionCount} subsections</span>
-                <span>{totalCommands} copyable code blocks</span>
+                <span>{commandReferenceCount} command references</span>
                 <span>Updated {new Date(discipline.updatedAt).toLocaleDateString()}</span>
               </div>
             </div>
@@ -394,7 +397,7 @@ export function DisciplineWorkspace({
               <button
                 type="button"
                 className="knowledge-command-count"
-                aria-label={`${totalCommands} documented commands`}
+                aria-label={`${commandReferenceCount} published command references`}
                 onClick={() =>
                   document.getElementById("subsections")?.scrollIntoView({
                     behavior: "smooth",
@@ -402,7 +405,7 @@ export function DisciplineWorkspace({
                   })
                 }
               >
-                <span>{totalCommands} Commands</span>
+                <span>{commandReferenceCount} References</span>
                 <ChevronDown size={13} aria-hidden="true" />
               </button>
             </div>
@@ -411,7 +414,6 @@ export function DisciplineWorkspace({
           <div className="knowledge-discipline-tabs" aria-label="Discipline sections">
             <a href="#overview" className={selectedTechnology ? "" : "is-active"}><Info size={13} /> Overview</a>
             {technologyTabs.slice(0, 7).map((technology) => {
-              const Icon = getTechnologyIcon(technology);
               return (
                 <button
                   type="button"
@@ -424,7 +426,7 @@ export function DisciplineWorkspace({
                     router.replace(target, { scroll: false });
                   }}
                 >
-                  <Icon size={13} aria-hidden="true" />
+                  <TechnologyIcon name={technology} size={13} />
                   {technology}
                 </button>
               );
@@ -487,10 +489,7 @@ export function DisciplineWorkspace({
             <div className="knowledge-chip-list">
               {discipline.technologies.map((technology) => (
                 <span key={technology}>
-                  {(() => {
-                    const TechnologyIcon = getTechnologyIcon(technology);
-                    return <TechnologyIcon size={12} aria-hidden="true" />;
-                  })()}
+                  <TechnologyIcon name={technology} size={12} />
                   {technology}
                 </span>
               ))}
@@ -656,18 +655,35 @@ function LiveTerminal({
 }
 
 function QuickTools() {
-  const tools = [
-    { name: "Nmap", url: "https://nmap.org/" },
-    { name: "Wireshark", url: "https://www.wireshark.org/" },
-    { name: "Burp Suite", url: "https://portswigger.net/burp" },
-    { name: "Metasploit", url: "https://www.metasploit.com/" },
-    { name: "Git", url: "https://git-scm.com/" },
-    { name: "Docker", url: "https://www.docker.com/" },
-    { name: "Kubernetes", url: "https://kubernetes.io/" },
-    { name: "Terraform", url: "https://developer.hashicorp.com/terraform" },
-    { name: "AWS CLI", url: "https://docs.aws.amazon.com/cli/latest/userguide/" },
-    { name: "Azure CLI", url: "https://learn.microsoft.com/cli/azure/" },
-  ];
+  const [tools, setTools] = useState<CheatsheetListEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    void listCheatsheetEntries("tool", 1, controller.signal)
+      .then((result) => {
+        if (active) setTools(result.items);
+      })
+      .catch((cause: unknown) => {
+        if (active && !controller.signal.aborted) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Published tool references are unavailable.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
 
   return (
     <section className="knowledge-quick-tools">
@@ -676,22 +692,38 @@ function QuickTools() {
         <Link href="/cheatsheets?view=tools">VIEW ALL <ArrowRight size={12} /></Link>
       </div>
       <div className="knowledge-quick-tools-grid">
-        {tools.map((tool) => {
-          const Icon = getTechnologyIcon(tool.name);
+        {tools.slice(0, 10).map((tool) => {
           return (
-            <a
-              key={tool.name}
-              href={tool.url}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              key={tool.id}
+              href={`/cheatsheets/${encodeURIComponent(tool.disciplineSlug)}?section=${encodeURIComponent(tool.id)}`}
               className="knowledge-quick-tool"
+              title={tool.summary}
+              aria-label={`Open ${tool.title} reference`}
             >
-              <span className="knowledge-quick-tool-icon"><Icon size={17} aria-hidden="true" /></span>
-              <span>{tool.name}</span>
+              <span className="knowledge-quick-tool-icon">
+                <TechnologyIcon name={`${tool.title} ${tool.platform}`} size={17} />
+              </span>
+              <span>{tool.title}</span>
               <ArrowRight size={12} aria-hidden="true" />
-            </a>
+            </Link>
           );
         })}
+        {!loading && !error && tools.length === 0 && (
+          <p className="knowledge-quick-tools-message">
+            No published tool references yet.
+          </p>
+        )}
+        {loading && (
+          <p className="knowledge-quick-tools-message" role="status">
+            Loading published tools…
+          </p>
+        )}
+        {error && (
+          <p className="knowledge-quick-tools-message" role="alert">
+            Tool references unavailable: {error}
+          </p>
+        )}
       </div>
     </section>
   );
@@ -724,7 +756,6 @@ function SubsectionButton({
   onClick: () => void;
 }) {
   const kindLabel = section.kind.replace("_", " ");
-  const SectionIcon = getTechnologyIcon(section.platform);
   const sectionTitle =
     section.slug === "aws-cli-identity" ? "AWS CLI" : section.title;
   const sectionSummary =
@@ -742,7 +773,7 @@ function SubsectionButton({
       className={`knowledge-subsection-button ${active ? "is-active" : ""}`}
     >
       <span className="knowledge-subsection-number knowledge-subsection-brand-icon">
-        <SectionIcon size={17} aria-hidden="true" />
+        <TechnologyIcon name={section.platform} size={17} />
       </span>
       <span className="knowledge-subsection-copy">
         <span className="knowledge-subsection-title">{sectionTitle}</span>
@@ -755,7 +786,7 @@ function SubsectionButton({
       </span>
       {section.commandCount > 0 && (
         <span className="knowledge-subsection-command-count">
-          {section.commandCount} commands
+          {section.commandCount} code blocks
         </span>
       )}
       {active ? <ChevronUp size={17} /> : <ChevronDown size={17} />}

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { GlassCard } from "@/components/UI/GlassCard";
 import { Skeleton } from "@/components/UI/Skeleton";
+import { TechnologyIcon } from "@/components/icons/TechnologyIcon";
 import { useProjects } from "@/lib/hooks/useProjects";
 import { truncateToWords } from "@/lib/utils/textTruncate";
 
@@ -201,8 +202,9 @@ export function RecentProjectsCarousel() {
                       {project.techStack?.slice(0, 2).map((technology) => (
                         <span
                           key={technology}
-                          className="rounded border border-white/10 px-1.5 py-0.5 font-mono text-[8px] text-gray-500"
+                          className="inline-flex items-center gap-1 rounded border border-white/10 px-1.5 py-0.5 font-mono text-[8px] text-gray-500"
                         >
+                          <TechnologyIcon name={technology} size={10} />
                           {technology}
                         </span>
                       ))}

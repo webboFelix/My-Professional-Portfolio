@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
-  BookOpen,
   CloudUpload,
   Eye,
   EyeOff,
@@ -30,6 +29,17 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/providers/ToastProvider";
+import { IconPicker } from "@/components/icons/IconPicker";
+import { DisciplineIcon } from "@/components/icons/DisciplineIcon";
+import { TechnologyIcon } from "@/components/icons/TechnologyIcon";
+import { SearchableMultiSelect } from "@/components/ui/SearchableMultiSelect";
+import { TagPicker } from "@/components/ui/TagPicker";
+import {
+  getDefaultDisciplineIconKey,
+  isIconKey,
+  resolveDisciplineIconKey,
+  searchIconRegistry,
+} from "@/components/icons/IconRegistry";
 
 const kinds: { value: CheatsheetKind; label: string }[] = [
   { value: "topic", label: "Topic" },
@@ -48,9 +58,9 @@ interface DisciplineDraft {
   overview: string;
   objectives: string;
   prerequisites: string;
-  technologies: string;
+  technologies: string[];
   resources: string;
-  tags: string;
+  tags: string[];
   icon: string;
   published: boolean;
 }
@@ -64,8 +74,8 @@ interface SectionDraft {
   content: string;
   platform: string;
   difficulty: string;
-  tags: string;
-  relatedSlugs: string;
+  tags: string[];
+  relatedSlugs: string[];
   version: string;
   published: boolean;
 }
@@ -83,6 +93,7 @@ interface MarkdownSyncReport {
   unchanged: number;
   wouldCreate: number;
   wouldUpdate: number;
+  preservedExisting: number;
   uploaded: number;
   failed: number;
   results: MarkdownSyncResult[];
@@ -95,10 +106,10 @@ const emptyDiscipline: DisciplineDraft = {
   overview: "",
   objectives: "",
   prerequisites: "",
-  technologies: "",
+  technologies: [],
   resources: "",
-  tags: "",
-  icon: "shield",
+  tags: [],
+  icon: "",
   published: false,
 };
 
@@ -111,8 +122,8 @@ const emptySection: SectionDraft = {
   content: "",
   platform: "Cross-platform",
   difficulty: "Beginner",
-  tags: "",
-  relatedSlugs: "",
+  tags: [],
+  relatedSlugs: [],
   version: "1.0",
   published: false,
 };
@@ -132,12 +143,12 @@ function toDisciplineDraft(discipline: CheatsheetDiscipline): DisciplineDraft {
     overview: discipline.overview,
     objectives: discipline.objectives.join(", "),
     prerequisites: discipline.prerequisites.join(", "),
-    technologies: discipline.technologies.join(", "),
+    technologies: [...discipline.technologies],
     resources: discipline.resources
       .map((resource) => `${resource.title} | ${resource.url}`)
       .join("\n"),
-    tags: discipline.tags.join(", "),
-    icon: discipline.icon,
+    tags: [...discipline.tags],
+    icon: resolveDisciplineIconKey(discipline.icon, discipline.slug),
     published: discipline.published,
   };
 }
@@ -155,8 +166,8 @@ function toSectionDraft(
     content: section.content,
     platform: section.platform,
     difficulty: section.difficulty,
-    tags: section.tags.join(", "),
-    relatedSlugs: section.relatedSlugs.join(", "),
+    tags: [...section.tags],
+    relatedSlugs: [...section.relatedSlugs],
     version: section.version,
     published: section.published,
   };
@@ -299,6 +310,38 @@ export default function CheatsheetsManagementPage() {
       );
   }, [disciplines, search]);
 
+  const tagSuggestions = useMemo(
+    () =>
+      [...new Set(
+        disciplines.flatMap((discipline) => [
+          ...discipline.tags,
+          ...discipline.sections.flatMap((section) => section.tags),
+        ]),
+      )].sort((left, right) => left.localeCompare(right)),
+    [disciplines],
+  );
+  const technologySuggestions = useMemo(
+    () =>
+      [...new Set([
+        ...disciplines.flatMap((discipline) => discipline.technologies),
+        ...searchIconRegistry("").flatMap(({ key, definition }) => [
+          key,
+          definition.label,
+          ...definition.aliases,
+        ]),
+      ])].sort((left, right) => left.localeCompare(right)),
+    [disciplines],
+  );
+  const platformSuggestions = useMemo(
+    () =>
+      [...new Set(
+        disciplines.flatMap((discipline) =>
+          discipline.sections.map((section) => section.platform),
+        ),
+      )].sort((left, right) => left.localeCompare(right)),
+    [disciplines],
+  );
+
   const refreshSelected = async (slug = selected?.slug) => {
     setFormError("");
     const items = await loadDisciplines();
@@ -332,6 +375,10 @@ export default function CheatsheetsManagementPage() {
       setFormError("Discipline slug and title are required.");
       return;
     }
+    if (disciplineDraft.icon && !isIconKey(disciplineDraft.icon)) {
+      setFormError("Choose an icon from the registered icon library.");
+      return;
+    }
     setSaving(true);
     setFormError("");
     try {
@@ -340,9 +387,9 @@ export default function CheatsheetsManagementPage() {
         ...disciplineDraft,
         objectives: splitList(disciplineDraft.objectives),
         prerequisites: splitList(disciplineDraft.prerequisites),
-        technologies: splitList(disciplineDraft.technologies),
+        technologies: disciplineDraft.technologies,
         resources,
-        tags: splitList(disciplineDraft.tags),
+        tags: disciplineDraft.tags,
         sortOrder: selected?.sortOrder ?? disciplines.length,
       };
       if (selected) {
@@ -381,8 +428,8 @@ export default function CheatsheetsManagementPage() {
       const payload = {
         ...sectionDraft,
         disciplineId: selected.id,
-        tags: splitList(sectionDraft.tags),
-        relatedSlugs: splitList(sectionDraft.relatedSlugs),
+        tags: sectionDraft.tags,
+        relatedSlugs: sectionDraft.relatedSlugs,
         sortOrder: selectedSection?.sortOrder ?? selected.sections.length,
       };
       if (selectedSection) {
@@ -557,7 +604,7 @@ export default function CheatsheetsManagementPage() {
       toast(
         dryRun
           ? "Markdown preview completed. No files were uploaded."
-          : `Markdown sync completed: ${response.data.uploaded} uploaded, ${response.data.failed} failed.`,
+          : `Markdown sync completed: ${response.data.uploaded} uploaded, ${response.data.preservedExisting} existing entries preserved, ${response.data.failed} failed.`,
         response.data.failed ? "error" : "success",
       );
     } catch (error) {
@@ -587,8 +634,8 @@ export default function CheatsheetsManagementPage() {
               Markdown source sync
             </h2>
             <p className="mt-1 text-xs leading-5 text-slate-400">
-              Preview local files first. Uploads use the configured Cloudinary raw storage and
-              record confirmed URLs in Turso; no existing files are deleted.
+              Preview local files first. Confirmed uploads are recorded in Turso. Changed
+              content that conflicts with an existing section is preserved by default.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -628,7 +675,8 @@ export default function CheatsheetsManagementPage() {
             <p className="text-xs text-slate-300" role="status">
               {syncReport.dryRun ? "Preview" : "Latest upload"}: {syncReport.discovered} discovered,
               {" "}{syncReport.unchanged} unchanged, {syncReport.wouldCreate} new,
-              {" "}{syncReport.wouldUpdate} changed, {syncReport.uploaded} uploaded,
+              {" "}{syncReport.wouldUpdate} changed, {syncReport.preservedExisting} existing preserved,
+              {" "}{syncReport.uploaded} uploaded,
               {" "}{syncReport.failed} failed.
             </p>
             {syncReport.failed > 0 && (
@@ -702,7 +750,11 @@ export default function CheatsheetsManagementPage() {
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    <BookOpen size={14} className="shrink-0" />
+                    <DisciplineIcon
+                      name={discipline.icon}
+                      slug={discipline.slug}
+                      size={16}
+                    />
                     <span className="truncate">{discipline.title}</span>
                   </span>
                   <span className="ml-2 text-[10px] text-slate-600">
@@ -722,7 +774,10 @@ export default function CheatsheetsManagementPage() {
                               : "text-slate-500 hover:text-slate-200"
                           }`}
                         >
-                          {section.title}
+                          <span className="inline-flex min-w-0 items-center gap-1.5">
+                            <TechnologyIcon name={section.platform} size={12} />
+                            <span className="truncate">{section.title}</span>
+                          </span>
                           {!section.published && <span className="ml-1 text-amber-400">Draft</span>}
                         </button>
                         <button
@@ -772,9 +827,16 @@ export default function CheatsheetsManagementPage() {
                   <p className="text-[10px] uppercase tracking-[0.16em] text-cyan-300">
                     {selected ? "Discipline metadata" : "New discipline draft"}
                   </p>
-                  <h2 className="mt-1 text-lg font-semibold text-white">
-                    {disciplineDraft.title || "Untitled discipline"}
-                  </h2>
+                  <div className="mt-1 flex items-center gap-2">
+                    <DisciplineIcon
+                      name={disciplineDraft.icon}
+                      slug={disciplineDraft.slug}
+                      size={22}
+                    />
+                    <h2 className="text-lg font-semibold text-white">
+                      {disciplineDraft.title || "Untitled discipline"}
+                    </h2>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {selected && (
@@ -834,15 +896,24 @@ export default function CheatsheetsManagementPage() {
                   value={disciplineDraft.slug}
                   onChange={(slug) => setDisciplineDraft((current) => ({ ...current, slug }))}
                 />
-                <Field
-                  label="Icon key"
-                  value={disciplineDraft.icon}
-                  onChange={(icon) => setDisciplineDraft((current) => ({ ...current, icon }))}
-                />
-                <Field
-                  label="Tags (comma separated)"
+                <div className="md:col-span-2">
+                  <IconPicker
+                    value={disciplineDraft.icon}
+                    defaultKey={getDefaultDisciplineIconKey(disciplineDraft.slug)}
+                    title={disciplineDraft.title}
+                    description={disciplineDraft.description}
+                    onChange={(icon) =>
+                      setDisciplineDraft((current) => ({ ...current, icon }))
+                    }
+                  />
+                </div>
+                <TagPicker
+                  label="Discipline tags"
                   value={disciplineDraft.tags}
-                  onChange={(tags) => setDisciplineDraft((current) => ({ ...current, tags }))}
+                  suggestions={tagSuggestions}
+                  onChange={(tags) =>
+                    setDisciplineDraft((current) => ({ ...current, tags }))
+                  }
                 />
                 <div className="md:col-span-2">
                   <Field
@@ -872,11 +943,17 @@ export default function CheatsheetsManagementPage() {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <TextAreaField
-                    label="Technologies (comma separated)"
+                  <TagPicker
+                    label="Technologies"
                     value={disciplineDraft.technologies}
+                    suggestions={technologySuggestions}
+                    placeholder="Search or add a technology"
+                    formatNewValue={(value) => value.replace(/\s+/g, " ")}
                     onChange={(technologies) =>
-                      setDisciplineDraft((current) => ({ ...current, technologies }))
+                      setDisciplineDraft((current) => ({
+                        ...current,
+                        technologies,
+                      }))
                     }
                   />
                 </div>
@@ -971,20 +1048,53 @@ export default function CheatsheetsManagementPage() {
                     {kinds.map((kind) => <option key={kind.value} value={kind.value}>{kind.label}</option>)}
                   </select>
                 </label>
-                <Field
-                  label="Platform / product"
-                  value={sectionDraft.platform}
-                  onChange={(platform) =>
-                    setSectionDraft((current) => ({ ...current, platform }))
-                  }
-                />
-                <Field
-                  label="Difficulty"
-                  value={sectionDraft.difficulty}
-                  onChange={(difficulty) =>
-                    setSectionDraft((current) => ({ ...current, difficulty }))
-                  }
-                />
+                <label className="grid gap-1.5 text-xs text-slate-400">
+                  Platform / product
+                  <input
+                    list="cheatsheet-platform-options"
+                    value={sectionDraft.platform}
+                    onChange={(event) =>
+                      setSectionDraft((current) => ({
+                        ...current,
+                        platform: event.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                  />
+                  <datalist id="cheatsheet-platform-options">
+                    {platformSuggestions.map((platform) => (
+                      <option key={platform} value={platform} />
+                    ))}
+                  </datalist>
+                </label>
+                <label className="grid gap-1.5 text-xs text-slate-400">
+                  Difficulty
+                  <select
+                    value={sectionDraft.difficulty}
+                    onChange={(event) =>
+                      setSectionDraft((current) => ({
+                        ...current,
+                        difficulty: event.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                  >
+                    {[
+                      ...new Set([
+                        "Beginner",
+                        "Intermediate",
+                        "Advanced",
+                        sectionDraft.difficulty,
+                      ]),
+                    ]
+                      .filter(Boolean)
+                      .map((difficulty) => (
+                        <option key={difficulty} value={difficulty}>
+                          {difficulty}
+                        </option>
+                      ))}
+                  </select>
+                </label>
                 <Field
                   label="Version"
                   value={sectionDraft.version}
@@ -1001,18 +1111,37 @@ export default function CheatsheetsManagementPage() {
                     }
                   />
                 </div>
-                <Field
-                  label="Tags (comma separated)"
+                <TagPicker
+                  label="Subsection tags"
                   value={sectionDraft.tags}
-                  onChange={(tags) => setSectionDraft((current) => ({ ...current, tags }))}
-                />
-                <Field
-                  label="Related subsection slugs (comma separated)"
-                  value={sectionDraft.relatedSlugs}
-                  onChange={(relatedSlugs) =>
-                    setSectionDraft((current) => ({ ...current, relatedSlugs }))
+                  suggestions={tagSuggestions}
+                  onChange={(tags) =>
+                    setSectionDraft((current) => ({ ...current, tags }))
                   }
                 />
+                <div className="md:col-span-2">
+                  <SearchableMultiSelect
+                    label="Related subsections"
+                    value={sectionDraft.relatedSlugs}
+                    options={
+                      selected?.sections
+                        .filter(
+                          (section) => section.id !== selectedSection?.id,
+                        )
+                        .map((section) => ({
+                          value: section.slug,
+                          label: section.title,
+                          description: `${section.slug} · ${section.kind}`,
+                        })) ?? []
+                    }
+                    onChange={(relatedSlugs) =>
+                      setSectionDraft((current) => ({
+                        ...current,
+                        relatedSlugs,
+                      }))
+                    }
+                  />
+                </div>
                 <div className="md:col-span-2">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-slate-200">Documentation Markdown</p>

@@ -254,17 +254,28 @@ export async function reorderAdminSections(req, res) {
 }
 
 export async function syncAdminMarkdown(req, res) {
-  const { dryRun = true, confirmation } = req.body ?? {};
+  const {
+    dryRun = true,
+    confirmation,
+    allowExistingUpdates = false,
+  } = req.body ?? {};
   if (typeof dryRun !== "boolean") {
     return res.status(400).json({ error: "dryRun must be a boolean." });
   }
-  if (!dryRun && confirmation !== "SYNC") {
+  if (typeof allowExistingUpdates !== "boolean") {
+    return res.status(400).json({ error: "allowExistingUpdates must be a boolean." });
+  }
+  const expectedConfirmation = allowExistingUpdates ? "SYNC_AND_UPDATE" : "SYNC";
+  if (!dryRun && confirmation !== expectedConfirmation) {
     return res.status(400).json({
-      error: 'Set confirmation to "SYNC" to upload Markdown documents.',
+      error: `Set confirmation to "${expectedConfirmation}" to upload Markdown documents.`,
     });
   }
   try {
-    const report = await syncCheatsheetMarkdown({ dryRun });
+    const report = await syncCheatsheetMarkdown({
+      dryRun,
+      allowExistingUpdates,
+    });
     return res.status(report.failed ? 207 : 200).json(report);
   } catch (error) {
     return respondError(res, error, "synchronize cheatsheet Markdown");

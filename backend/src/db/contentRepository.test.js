@@ -25,7 +25,7 @@ test("content repository preserves ordered array fields and published filtering"
         slug: ["draft-slug", "legacy-slug"],
         date: "2026-01-01T00:00:00.000Z",
         excerpt: "Example post",
-        tags: ["security", "sqlite"],
+        tags: ["security", "sqlite", " Security ", "SQLITE"],
       },
       { id: "post-1", client },
     );

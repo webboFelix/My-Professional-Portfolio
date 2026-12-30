@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const securityHeaders = [
@@ -35,7 +36,7 @@ const nextConfig: NextConfig = {
   // Standalone mode keeps the admin deployment independent of the source tree.
   output: "standalone",
   turbopack: {
-    root: process.cwd(),
+    root: path.resolve(process.cwd(), ".."),
   },
   allowedDevOrigins: ["172.20.0.1", "localhost"],
   async rewrites() {

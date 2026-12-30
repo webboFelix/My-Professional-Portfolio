@@ -22,6 +22,7 @@ import { RelativeTime } from "@/components/UI/RelativeTime";
 import { Skeleton } from "@/components/UI/Skeleton";
 import { usePosts } from "@/lib/hooks/usePosts";
 import { aboutBullets, focusAreas, profile, skillGroups, tools } from "@/lib/profile";
+import { TechnologyIcon } from "@/components/icons/TechnologyIcon";
 import { truncateToWords } from "@/lib/utils/textTruncate";
 
 const skillIcons: Record<string, LucideIcon> = {
@@ -218,7 +219,7 @@ export function FocusToolsPanel() {
           <ul className="space-y-1.5">
             {focusAreas.map((area) => (
               <li key={area.label} className="flex items-center gap-2 text-[9px] text-gray-400">
-                <span aria-hidden="true">{area.icon}</span>
+                <TechnologyIcon name={area.icon} size={13} />
                 {area.label}
               </li>
             ))}
@@ -230,7 +231,8 @@ export function FocusToolsPanel() {
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {tools.map((tool) => (
-              <span key={tool} className="rounded border border-white/10 px-1.5 py-1 font-mono text-[8px] text-gray-400">
+              <span key={tool} className="inline-flex items-center gap-1 rounded border border-white/10 px-1.5 py-1 font-mono text-[8px] text-gray-400">
+                <TechnologyIcon name={tool} size={11} />
                 {tool}
               </span>
             ))}

@@ -14,7 +14,7 @@ const tables = {
       excerpt: { column: "excerpt", required: true },
       wordCount: { column: "word_count", integer: true, required: true, default: 0 },
       readTime: { column: "read_time", integer: true, required: true, default: 0 },
-      tags: { column: "tags_json", array: true, default: [] },
+      tags: { column: "tags_json", array: true, tagArray: true, default: [] },
       published: { column: "published", boolean: true, default: false },
       coverImage: { column: "cover_image" },
     },
@@ -36,7 +36,7 @@ const tables = {
       writeUpPreview: { column: "write_up_preview" },
       difficulty: { column: "difficulty", required: true },
       platform: { column: "platform", required: true },
-      tags: { column: "tags_json", array: true, default: [] },
+      tags: { column: "tags_json", array: true, tagArray: true, default: [] },
       published: { column: "published", boolean: true, default: false },
       coverImage: { column: "cover_image" },
     },
@@ -90,7 +90,7 @@ const tables = {
       cloudinaryPublicId: { column: "cloudinary_public_id", required: true },
       duration: { column: "duration", real: true },
       thumbnailUrl: { column: "thumbnail_url" },
-      tags: { column: "tags_json", array: true, default: [] },
+      tags: { column: "tags_json", array: true, tagArray: true, default: [] },
       date: { column: "date", required: true },
       published: { column: "published", boolean: true, default: false },
     },
@@ -180,8 +180,21 @@ function normalizeArray(value, field) {
   throw new TypeError("Array fields must contain strings.");
 }
 
+function normalizeTags(value) {
+  const seen = new Set();
+  return value.flatMap((item) => {
+    const tag = item.trim().replace(/\s+/g, " ").toLowerCase();
+    if (!tag || seen.has(tag)) return [];
+    seen.add(tag);
+    return [tag];
+  });
+}
+
 function serializeValue(value, field, fieldName) {
-  if (field.array) return JSON.stringify(normalizeArray(value, field));
+  if (field.array) {
+    const items = normalizeArray(value, field);
+    return JSON.stringify(field.tagArray ? normalizeTags(items) : items);
+  }
   if (field.boolean) {
     const normalized = value === undefined ? field.default : value;
     if (

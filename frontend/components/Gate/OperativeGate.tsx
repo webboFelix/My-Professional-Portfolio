@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import { ShieldCheck } from "lucide-react";
 import { TiltCard3D } from "@/components/Effects/TiltCard3D";
 import {
   INITIAL_CHALLENGE,
@@ -66,7 +67,7 @@ export function OperativeGate() {
 
           <div className="p-6 text-center">
             <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 border-cyber-green bg-black text-3xl shadow-[0_0_30px_rgba(0,255,157,0.3)]">
-              🛡️
+              <ShieldCheck className="text-cyber-green" size={34} aria-hidden="true" />
             </div>
             <h2 className="font-display text-2xl text-cyber-green cyber-glow-text">
               {profile.name}

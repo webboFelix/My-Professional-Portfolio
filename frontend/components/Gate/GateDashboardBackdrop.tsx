@@ -1,7 +1,9 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { Mail, MapPin, Phone, ShieldCheck, Zap } from 'lucide-react';
 import { profile, skillGroups, tools, aboutBullets } from '@/lib/profile';
+import { TechnologyIcon } from '@/components/icons/TechnologyIcon';
 
 function FloatingWidget({
   title,
@@ -67,9 +69,9 @@ export function GateDashboardBackdrop({ dimmed = false }: { dimmed?: boolean }) 
           </p>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-gray-400">{profile.bio}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-4 font-mono text-[10px] text-gray-500">
-            <span>✉ {profile.email}</span>
-            {profile.phone && <span>📞 {profile.phone}</span>}
-            <span>📍 {profile.location}</span>
+            <span className="flex items-center gap-1"><Mail size={10} aria-hidden="true" />{profile.email}</span>
+            {profile.phone && <span className="flex items-center gap-1"><Phone size={10} aria-hidden="true" />{profile.phone}</span>}
+            <span className="flex items-center gap-1"><MapPin size={10} aria-hidden="true" />{profile.location}</span>
           </div>
         </div>
       </div>
@@ -87,7 +89,7 @@ export function GateDashboardBackdrop({ dimmed = false }: { dimmed?: boolean }) 
               <div className="h-16 w-20 rounded-t-full bg-gradient-to-b from-gray-700 to-gray-900 shadow-lg" />
               <div className="relative -mt-2 h-24 w-32 rounded-lg border border-cyber-green/30 bg-black/80">
                 <div className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded border border-cyber-green bg-cyber-green/20 text-lg">
-                  🛡️
+                  <ShieldCheck className="text-cyber-green" size={22} aria-hidden="true" />
                 </div>
               </div>
             </div>
@@ -100,7 +102,7 @@ export function GateDashboardBackdrop({ dimmed = false }: { dimmed?: boolean }) 
         className={`right-[4%] top-[26%] hidden w-40 md:block ${dimmed ? 'opacity-60' : ''}`}
         delay={0.35}
       >
-        <p className="text-cyber-amber">⚡ Intercept → Proxy</p>
+        <p className="flex items-center gap-1 text-cyber-amber"><Zap size={12} aria-hidden="true" />Intercept → Proxy</p>
         <p className="mt-1 text-gray-600">ACTIVE</p>
       </FloatingWidget>
 
@@ -110,7 +112,7 @@ export function GateDashboardBackdrop({ dimmed = false }: { dimmed?: boolean }) 
           className="right-[8%] top-[52%] hidden w-48 md:block"
           delay={0.5}
         >
-          <p className="text-2xl">🐉</p>
+          <p><TechnologyIcon name="kali-linux" size={24} /></p>
           <p className="mt-1 italic text-gray-500">
             &quot;The quieter you become, the more you are able to hear.&quot;
           </p>
@@ -139,7 +141,8 @@ export function GateDashboardBackdrop({ dimmed = false }: { dimmed?: boolean }) 
             <p className={`font-mono text-[9px] ${g.color.split(' ')[1]}`}>{g.title}</p>
             <div className="mt-1 flex flex-wrap gap-1">
               {g.skills.map((s) => (
-                <span key={s} className="rounded bg-white/5 px-1 text-[8px] text-gray-500">
+                <span key={s} className="inline-flex items-center gap-1 rounded bg-white/5 px-1 text-[8px] text-gray-500">
+                  <TechnologyIcon name={s} size={9} />
                   {s}
                 </span>
               ))}
@@ -153,8 +156,9 @@ export function GateDashboardBackdrop({ dimmed = false }: { dimmed?: boolean }) 
         {tools.map((t) => (
           <span
             key={t}
-            className="rounded border border-cyber-border px-3 py-1 font-mono text-[9px] text-gray-500"
+            className="inline-flex items-center gap-1 rounded border border-cyber-border px-3 py-1 font-mono text-[9px] text-gray-500"
           >
+            <TechnologyIcon name={t} size={11} />
             {t}
           </span>
         ))}

@@ -12,13 +12,11 @@ import {
   FileText,
   Info,
   LoaderCircle,
-  Plus,
   RefreshCw,
   Settings2,
   ShieldCheck,
   Tag,
   Trash2,
-  X,
   Zap,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -27,6 +25,7 @@ import type {
   CheatsheetKind,
 } from "@/lib/cheatsheets";
 import { useToast } from "@/components/providers/ToastProvider";
+import { TagPicker } from "@/components/ui/TagPicker";
 
 const maxMarkdownBytes = 10 * 1024 * 1024;
 const previewCharacterLimit = 1800;
@@ -91,7 +90,6 @@ export default function UploadCheatsheetMarkdownPage() {
   const [category, setCategory] = useState<CheatsheetKind>("command");
   const [difficulty, setDifficulty] = useState("Beginner");
   const [tags, setTags] = useState<string[]>([]);
-  const [tagDraft, setTagDraft] = useState("");
   const [published, setPublished] = useState(false);
   const [updateExisting, setUpdateExisting] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -106,6 +104,12 @@ export default function UploadCheatsheetMarkdownPage() {
     [disciplines, disciplineSlug],
   );
   const subdisciplines = selectedDiscipline?.technologies ?? [];
+  const tagSuggestions = useMemo(
+    () =>
+      [...new Set(disciplines.flatMap((discipline) => discipline.tags))]
+        .sort((left, right) => left.localeCompare(right)),
+    [disciplines],
+  );
   const previewLines = useMemo(
     () => markdown.slice(0, previewCharacterLimit).split(/\r?\n/).slice(0, 9),
     [markdown],
@@ -180,18 +184,6 @@ export default function UploadCheatsheetMarkdownPage() {
       setError("The Markdown file could not be read as UTF-8 text.");
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  };
-
-  const addTag = () => {
-    const nextTag = tagDraft.trim();
-    if (!nextTag) return;
-    if (tags.some((tag) => tag.toLowerCase() === nextTag.toLowerCase())) {
-      setTagDraft("");
-      return;
-    }
-    setTags((current) => [...current, nextTag]);
-    setTagDraft("");
-    invalidatePreview();
   };
 
   const buildFormData = (dryRun: boolean) => {
@@ -279,7 +271,6 @@ export default function UploadCheatsheetMarkdownPage() {
     setCategory("command");
     setDifficulty("Beginner");
     setTags([]);
-    setTagDraft("");
     setPublished(false);
     setUpdateExisting(false);
     setCanConfirmUpload(false);
@@ -500,55 +491,16 @@ export default function UploadCheatsheetMarkdownPage() {
                 Metadata &amp; Options
               </h2>
 
-              <div>
-                <p className="mb-1.5 flex items-center gap-1 text-[10px] font-medium text-slate-300">
-                  <Tag size={12} className="text-cyan-300" /> Tags
-                </p>
-                <div className="flex min-h-8 flex-wrap items-center gap-1.5">
-                  {tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 rounded-full border border-blue-400/25 bg-blue-500/15 px-2 py-1 text-[9px] font-semibold text-cyan-100"
-                    >
-                      {tag}
-                      <button
-                        type="button"
-                        aria-label={`Remove ${tag} tag`}
-                        onClick={() => {
-                          setTags((current) => current.filter((item) => item !== tag));
-                          invalidatePreview();
-                        }}
-                        className="text-cyan-100/70 hover:text-white"
-                      >
-                        <X size={10} />
-                      </button>
-                    </span>
-                  ))}
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      addTag();
-                    }}
-                    className="flex items-center gap-1"
-                  >
-                    <input
-                      aria-label="New tag"
-                      value={tagDraft}
-                      onChange={(event) => setTagDraft(event.target.value)}
-                      placeholder="Add tag"
-                      disabled={busy}
-                      className="w-20 rounded-md border border-white/10 bg-black/20 px-2 py-1 text-[9px] text-slate-100 outline-none focus:border-cyan-300/40"
-                    />
-                    <button
-                      type="submit"
-                      disabled={busy || !tagDraft.trim()}
-                      className="inline-flex items-center gap-1 rounded-md border border-cyan-300/40 px-2 py-1 text-[9px] font-semibold text-cyan-200 transition hover:bg-cyan-300/10 disabled:opacity-40"
-                    >
-                      <Plus size={10} /> Add Tag
-                    </button>
-                  </form>
-                </div>
-              </div>
+              <TagPicker
+                label="Tags"
+                value={tags}
+                suggestions={tagSuggestions}
+                disabled={busy}
+                onChange={(nextTags) => {
+                  setTags(nextTags);
+                  invalidatePreview();
+                }}
+              />
 
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 <label className="text-[10px] font-medium text-slate-300">

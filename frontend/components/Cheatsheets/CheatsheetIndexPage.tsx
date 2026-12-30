@@ -27,7 +27,9 @@ import {
   type CheatsheetKind,
   type CheatsheetListEntry,
 } from "@/lib/cheatsheets";
-import { getDisciplineIcon } from "./icons";
+import { DisciplineIcon } from "@/components/icons/DisciplineIcon";
+import { TechnologyIcon } from "@/components/icons/TechnologyIcon";
+import { resolveIcon } from "@/components/icons/IconRegistry";
 import {
   type SavedKnowledgeItem,
   useKnowledgePreferences,
@@ -129,11 +131,11 @@ export function CheatsheetIndexPage({ initialView }: { initialView: string }) {
       disciplines.reduce(
         (value, discipline) => ({
           sections: value.sections + discipline.sectionCount,
-          commands: value.commands + discipline.commandCount,
+          codeBlocks: value.codeBlocks + discipline.commandCount,
           tools: value.tools + discipline.toolCount,
           configurations: value.configurations + discipline.configurationCount,
         }),
-        { sections: 0, commands: 0, tools: 0, configurations: 0 },
+        { sections: 0, codeBlocks: 0, tools: 0, configurations: 0 },
       ),
     [disciplines],
   );
@@ -248,7 +250,7 @@ export function CheatsheetIndexPage({ initialView }: { initialView: string }) {
           <div className="knowledge-index-footnote">
             <Activity size={14} />
             <span>
-              {totals.sections} subsections · {totals.commands} code blocks ·{" "}
+              {totals.sections} subsections · {totals.codeBlocks} code blocks ·{" "}
               {totals.tools} tool references · {totals.configurations} configuration guides
             </span>
           </div>
@@ -437,25 +439,33 @@ export function CheatsheetIndexPage({ initialView }: { initialView: string }) {
 }
 
 function DisciplineCard({ discipline }: { discipline: CheatsheetDiscipline }) {
-  const Icon = getDisciplineIcon(discipline.icon);
   return (
     <Link
       href={`/cheatsheets/${encodeURIComponent(discipline.slug)}`}
       className="knowledge-discipline-card"
     >
       <div className="knowledge-card-topline">
-        <span className="knowledge-card-icon"><Icon size={20} /></span>
+        <span className="knowledge-card-icon">
+          <DisciplineIcon
+            name={discipline.icon}
+            slug={discipline.slug}
+            size={20}
+          />
+        </span>
         <span className="knowledge-card-count">{discipline.sectionCount} topics</span>
       </div>
       <h3>{discipline.title}</h3>
       <p>{discipline.description}</p>
       <div className="knowledge-card-tags">
         {discipline.technologies.slice(0, 3).map((technology) => (
-          <span key={technology}>{technology}</span>
+          <span key={technology}>
+            <TechnologyIcon name={technology} size={12} />
+            {technology}
+          </span>
         ))}
       </div>
       <div className="knowledge-card-footer">
-        <span>{discipline.commandCount} command blocks</span>
+        <span>{discipline.commandSectionCount} command references</span>
         <ArrowRight size={15} aria-hidden="true" />
       </div>
     </Link>
@@ -476,9 +486,16 @@ function EntryCard({ entry }: { entry: CheatsheetListEntry }) {
               ? Activity
               : ListFilter;
   const href = `/cheatsheets/${encodeURIComponent(entry.disciplineSlug)}?section=${encodeURIComponent(entry.id)}`;
+  const platformIcon = resolveIcon(entry.platform);
   return (
     <Link href={href} className="knowledge-entry-card">
-      <div className="knowledge-entry-icon"><Icon size={17} /></div>
+      <div className="knowledge-entry-icon">
+        {platformIcon.isFallback ? (
+          <Icon size={17} aria-hidden="true" />
+        ) : (
+          <TechnologyIcon name={entry.platform} size={17} />
+        )}
+      </div>
       <div className="knowledge-entry-copy">
         <span className="knowledge-entry-kicker">
           {entry.disciplineTitle} · {entry.platform}

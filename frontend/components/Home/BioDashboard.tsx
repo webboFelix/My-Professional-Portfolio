@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { Mail, MapPin, Phone, ShieldCheck, Zap } from "lucide-react";
 import { GlassCard } from "@/components/UI/GlassCard";
 import { NeonButton } from "@/components/UI/NeonButton";
 import { Holographic3DCard } from "@/components/Effects/Holographic3DCard";
@@ -15,6 +16,7 @@ import {
 } from "@/lib/profile";
 import { site } from "@/lib/site";
 import { fadeInUp } from "@/lib/animations";
+import { TechnologyIcon } from "@/components/icons/TechnologyIcon";
 
 export function BioDashboard() {
   return (
@@ -53,12 +55,21 @@ export function BioDashboard() {
             <div className="mt-4 flex flex-wrap gap-4 font-mono text-xs text-gray-500">
               <a
                 href={`mailto:${profile.email}`}
-                className="hover:text-cyber-green"
+                className="flex items-center gap-1.5 hover:text-cyber-green"
               >
-                ✉ {profile.email}
+                <Mail size={12} aria-hidden="true" />
+                {profile.email}
               </a>
-              {profile.phone && <span>📞 {profile.phone}</span>}
-              <span>📍 {profile.location}</span>
+              {profile.phone && (
+                <span className="flex items-center gap-1.5">
+                  <Phone size={12} aria-hidden="true" />
+                  {profile.phone}
+                </span>
+              )}
+              <span className="flex items-center gap-1.5">
+                <MapPin size={12} aria-hidden="true" />
+                {profile.location}
+              </span>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <NeonButton href="/dashboard">SOC Dashboard</NeonButton>
@@ -80,7 +91,7 @@ export function BioDashboard() {
               <div className="relative flex h-full flex-col items-center justify-end">
                 <div className="h-14 w-16 rounded-t-full bg-gradient-to-b from-gray-600 to-gray-900" />
                 <div className="relative -mt-1 flex h-20 w-28 items-center justify-center rounded-lg border border-cyber-green/50 bg-black shadow-neon">
-                  <span className="text-2xl">🛡️</span>
+                  <ShieldCheck className="text-cyber-green" size={30} aria-hidden="true" />
                 </div>
               </div>
             </div>
@@ -97,7 +108,10 @@ export function BioDashboard() {
           </div>
           <div className="rounded-lg border border-cyber-amber/20 bg-black/50 p-3 font-mono text-[10px]">
             <p className="text-cyber-amber">BURP SUITE</p>
-            <p className="mt-1 text-gray-500">⚡ Intercept → Proxy ACTIVE</p>
+            <p className="mt-1 flex items-center gap-1 text-gray-500">
+              <Zap size={12} aria-hidden="true" />
+              Intercept → Proxy ACTIVE
+            </p>
           </div>
           <div className="rounded-lg border border-cyber-cyan/20 bg-black/50 p-3 font-mono text-[10px]">
             <p className="text-cyber-cyan">KALI LINUX</p>
@@ -146,8 +160,9 @@ export function BioDashboard() {
                   {g.skills.map((s) => (
                     <span
                       key={s}
-                      className={`rounded border px-2 py-0.5 text-[10px] transition-all hover:shadow-neon ${g.color}`}
+                      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10px] transition-all hover:shadow-neon ${g.color}`}
                     >
+                      <TechnologyIcon name={s} size={12} />
                       {s}
                     </span>
                   ))}
@@ -166,7 +181,7 @@ export function BioDashboard() {
                 key={f.label}
                 className="flex items-center gap-2 text-sm text-gray-400"
               >
-                <span>{f.icon}</span>
+                <TechnologyIcon name={f.icon} size={15} />
                 {f.label}
               </li>
             ))}
@@ -191,8 +206,9 @@ export function BioDashboard() {
           {tools.map((t) => (
             <span
               key={t}
-              className="rounded-lg border border-cyber-border bg-black/40 px-4 py-2 font-mono text-xs text-gray-400 transition-colors hover:border-cyber-green hover:text-cyber-green"
+              className="inline-flex items-center gap-2 rounded-lg border border-cyber-border bg-black/40 px-4 py-2 font-mono text-xs text-gray-400 transition-colors hover:border-cyber-green hover:text-cyber-green"
             >
+              <TechnologyIcon name={t} size={15} />
               {t}
             </span>
           ))}

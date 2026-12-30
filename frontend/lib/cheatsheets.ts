@@ -55,10 +55,12 @@ export interface CheatsheetDiscipline {
   createdAt: string;
   updatedAt: string;
   sectionCount: number;
+  commandSectionCount: number;
   commandCount: number;
   toolCount: number;
   configurationCount: number;
   tutorialCount: number;
+  guideCount: number;
   openSourceCount: number;
   sections: CheatsheetSection[];
 }

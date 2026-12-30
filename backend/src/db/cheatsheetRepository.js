@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getDatabaseClient } from "./client.js";
+import iconRegistry from "../../../shared/icons/icon-registry.json" with { type: "json" };
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const sectionKinds = new Set([
@@ -50,11 +51,29 @@ function normalizeStringArray(value, field, maxItems = 40) {
   return [...new Set(value.map((item) => item.trim()))];
 }
 
+function normalizeTagArray(value, field) {
+  return [
+    ...new Set(
+      normalizeStringArray(value, field).map((tag) =>
+        tag.replace(/\s+/g, " ").toLowerCase(),
+      ),
+    ),
+  ];
+}
+
 function normalizeBoolean(value, field) {
   if (typeof value !== "boolean") {
     throw new TypeError(`${field} must be a boolean.`);
   }
   return value ? 1 : 0;
+}
+
+function normalizeIcon(value) {
+  const icon = normalizeText(value, "icon", { max: 40 });
+  if (icon && !Object.hasOwn(iconRegistry.icons, icon)) {
+    throw new TypeError("icon must be a registered icon key or empty to use the fallback.");
+  }
+  return icon;
 }
 
 function normalizeSortOrder(value) {
@@ -145,10 +164,12 @@ function disciplineFromRow(row) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     sectionCount: Number(row.section_count ?? 0),
+    commandSectionCount: Number(row.command_section_count ?? 0),
     commandCount: Number(row.command_count ?? 0),
     toolCount: Number(row.tool_count ?? 0),
     configurationCount: Number(row.configuration_count ?? 0),
     tutorialCount: Number(row.tutorial_count ?? 0),
+    guideCount: Number(row.guide_count ?? 0),
     openSourceCount: Number(row.open_source_count ?? 0),
   };
 }
@@ -187,6 +208,9 @@ const disciplineCounts = `
   SELECT d.*,
     (SELECT COUNT(*) FROM cheatsheet_sections s
       WHERE s.discipline_id = d.id AND (? = 1 OR s.published = 1)) AS section_count,
+    (SELECT COUNT(*) FROM cheatsheet_sections s
+      WHERE s.discipline_id = d.id AND s.kind = 'command'
+        AND (? = 1 OR s.published = 1)) AS command_section_count,
     (SELECT COALESCE(SUM(
       (length(s.content_md) - length(replace(
         s.content_md, char(96) || char(96) || char(96), ''
@@ -205,6 +229,10 @@ const disciplineCounts = `
       WHERE s.discipline_id = d.id AND s.kind = 'tutorial'
         AND (? = 1 OR s.published = 1)) AS tutorial_count,
     (SELECT COUNT(*) FROM cheatsheet_sections s
+      WHERE s.discipline_id = d.id
+        AND s.kind IN ('procedure', 'tutorial', 'learning_path')
+        AND (? = 1 OR s.published = 1)) AS guide_count,
+    (SELECT COUNT(*) FROM cheatsheet_sections s
       WHERE s.discipline_id = d.id AND s.kind = 'tool'
         AND (? = 1 OR s.published = 1)
         AND EXISTS (
@@ -220,7 +248,7 @@ export async function listDisciplines({ includeDrafts = false } = {}, client = g
     sql: `${disciplineCounts}
       WHERE (? = 1 OR d.published = 1)
       ORDER BY d.sort_order, d.title`,
-    args: [flag, flag, flag, flag, flag, flag, flag],
+    args: [flag, flag, flag, flag, flag, flag, flag, flag, flag],
   });
   return result.rows.map(disciplineFromRow);
 }
@@ -235,7 +263,7 @@ export async function getDisciplineBySlug(
     sql: `${disciplineCounts}
       WHERE d.slug = ? AND (? = 1 OR d.published = 1)
       LIMIT 1`,
-    args: [flag, flag, flag, flag, flag, flag, slug, flag],
+    args: [flag, flag, flag, flag, flag, flag, flag, flag, slug, flag],
   });
   const row = disciplineResult.rows[0];
   if (!row) return null;
@@ -347,8 +375,8 @@ function normalizeDiscipline(data, { partial = false } = {}) {
     prerequisites: (value) => normalizeStringArray(value, "prerequisites"),
     technologies: (value) => normalizeStringArray(value, "technologies"),
     resources: normalizeResources,
-    tags: (value) => normalizeStringArray(value, "tags"),
-    icon: (value) => normalizeText(value, "icon", { max: 40, allowEmpty: false }),
+    tags: (value) => normalizeTagArray(value, "tags"),
+    icon: normalizeIcon,
     sortOrder: normalizeSortOrder,
     published: (value) => Boolean(normalizeBoolean(value, "published")),
   };
@@ -393,7 +421,7 @@ function normalizeSection(data, { partial = false } = {}) {
     content: (value) => normalizeText(value, "content", { max: 200_000 }),
     platform: (value) => normalizeText(value, "platform", { max: 120, allowEmpty: false }),
     difficulty: (value) => normalizeText(value, "difficulty", { max: 40, allowEmpty: false }),
-    tags: (value) => normalizeStringArray(value, "tags"),
+    tags: (value) => normalizeTagArray(value, "tags"),
     relatedSlugs: (value) => normalizeStringArray(value, "relatedSlugs"),
     sortOrder: normalizeSortOrder,
     version: (value) => normalizeText(value, "version", { max: 40, allowEmpty: false }),

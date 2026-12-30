@@ -1,9 +1,12 @@
+import { extendCloudAndNetworkSeed } from "./cheatsheetTaxonomy.js";
+import { additionalCybersecurityDomains } from "./cheatsheetSecurityDomains.js";
+
 const linux = {
   slug: "linux",
   title: "Linux Administration & Security",
   description: "Practical host inventory, service hardening, firewall review, and log verification for Linux systems.",
   overview: "Linux hosts power servers, containers, and security tooling. Reliable administration starts with a known baseline, narrowly scoped privileges, and observable changes. These guides use read-oriented checks and clearly identify commands that alter system state.",
-  icon: "terminal",
+  icon: "linux",
   objectives: ["Inventory a Linux host", "Review SSH and firewall posture", "Find service and authentication events"],
   prerequisites: ["A Linux shell", "sudo only for commands explicitly marked privileged", "An approved host or isolated VM"],
   technologies: ["Ubuntu", "Debian", "RHEL", "systemd", "OpenSSH", "nftables", "UFW"],
@@ -171,7 +174,7 @@ const windows = {
   title: "Windows Administration & Security",
   description: "PowerShell-first Windows inventory, event review, Defender status, and firewall validation.",
   overview: "Windows security operations combine identity policy, endpoint protection, centralized event collection, and careful PowerShell administration. Use read-only discovery first and separate Windows PowerShell from legacy CMD workflows.",
-  icon: "monitor",
+  icon: "windows",
   objectives: ["Collect a Windows host baseline", "Review security events and Defender status", "Verify effective firewall profiles"],
   prerequisites: ["Windows 10/11 or Windows Server", "PowerShell 5.1 or later", "Administrator rights only where stated"],
   technologies: ["PowerShell", "Windows Event Log", "Microsoft Defender", "Windows Firewall", "Active Directory"],
@@ -322,7 +325,7 @@ const networking = {
   title: "Networking Fundamentals",
   description: "Understand interfaces, routes, DNS, TLS, and packet evidence across common operating systems.",
   overview: "Network troubleshooting is most effective when it follows the path from local interface and route to name resolution, transport, and application. Capture only approved traffic and protect packet files because they can contain sensitive data.",
-  icon: "network",
+  icon: "router",
   objectives: ["Trace host addressing and routes", "Verify DNS and TLS behavior", "Read an approved packet capture"],
   prerequisites: ["A shell or PowerShell", "Permission to inspect the host or capture", "A supplied sample PCAP for offline analysis"],
   technologies: ["TCP/IP", "IPv4", "IPv6", "DNS", "TLS", "Wireshark", "tcpdump"],
@@ -475,7 +478,7 @@ const networkSecurity = {
   title: "Network Security",
   description: "Review segmentation, firewall policy, secure remote access, and verification workflows.",
   overview: "Network security reduces blast radius through explicit trust boundaries, narrow policy, and observable enforcement. Make changes through change control and validate them from both allowed and denied test paths.",
-  icon: "shield",
+  icon: "network",
   objectives: ["Review segmentation and VLAN boundaries", "Validate firewall policy safely", "Assess remote-access VPN configuration"],
   prerequisites: ["Approved network diagrams and policy", "Read-only access to managed devices", "A tested rollback path for changes"],
   technologies: ["Cisco IOS", "MikroTik RouterOS", "FortiGate", "pfSense", "OPNsense", "WireGuard", "OpenVPN"],
@@ -774,7 +777,7 @@ const cloudSecurity = {
   title: "Cloud Security",
   description: "Review cloud identity, storage protection, key management, logging, and workload controls.",
   overview: "Cloud security is shared between the provider and customer. Validate the effective account boundary, identity policy, data exposure controls, audit coverage, and recovery design for each workload.",
-  icon: "lock",
+  icon: "cloud-cog",
   objectives: ["Review cloud identity and least privilege", "Verify storage and encryption controls", "Check audit-log coverage and alerting"],
   prerequisites: ["Approved read-only cloud role", "Named account and resource scope", "Provider documentation for the deployed service version"],
   technologies: ["AWS IAM", "S3", "CloudTrail", "Azure Entra ID", "Key Vault", "Google Cloud IAM", "Cloud Audit Logs"],
@@ -1055,7 +1058,7 @@ const penetrationTesting = {
   title: "Authorized Security Assessment",
   description: "Plan scoped assessments, perform bounded local inventory, and report actionable evidence safely.",
   overview: "A professional assessment begins with written authorization, a precise scope, safety limits, and an evidence-handling plan. This starter guide focuses on methodology and defensive validation; it does not provide exploitation or credential-attack instructions.",
-  icon: "clipboard-check",
+  icon: "bug",
   objectives: ["Define rules of engagement", "Run a bounded local inventory check", "Write reproducible, remediation-focused findings"],
   prerequisites: ["Signed authorization and rules of engagement", "Named contacts and stop conditions", "Isolated lab or explicitly approved staging target"],
   technologies: ["Nmap", "OWASP ASVS", "CVSS", "Evidence handling", "Remediation validation"],
@@ -1191,7 +1194,7 @@ Store findings in the approved report system, restrict access, delete working co
   ],
 };
 
-export const initialCheatsheetSeed = [
+const baseCheatsheetSeed = [
   linux,
   windows,
   networking,
@@ -1212,3 +1215,8 @@ export const initialCheatsheetSeed = [
     relatedSlugs: [],
   })),
 }));
+
+export const initialCheatsheetSeed = [
+  ...extendCloudAndNetworkSeed(baseCheatsheetSeed),
+  ...additionalCybersecurityDomains,
+];
