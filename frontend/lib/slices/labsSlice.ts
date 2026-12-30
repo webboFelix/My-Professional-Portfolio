@@ -23,6 +23,7 @@ const CACHE_KEY = "portfolio_cache_labs";
 function normalizeLab(raw: any): Lab {
   return {
     id: raw.$id || raw.id,
+    slug: raw.slug || raw.$id || raw.id,
     title: raw.title,
     description: raw.description || raw.content || "",
     writeUp: raw.writeUp || "",
@@ -74,6 +75,18 @@ export const fetchLabById = createAsyncThunk(
   },
 );
 
+export const fetchLabBySlug = createAsyncThunk(
+  "labs/fetchLabBySlug",
+  async (slug: string, { rejectWithValue }) => {
+    try {
+      const response = await api.get<any>(`/api/labs/${encodeURIComponent(slug)}`);
+      return normalizeLab(response.data);
+    } catch (error) {
+      return rejectWithValue((error as Error).message);
+    }
+  },
+);
+
 const labsSlice = createSlice({
   name: "labs",
   initialState,
@@ -113,6 +126,24 @@ const labsSlice = createSlice({
         saveToCache(CACHE_KEY, newestFirst(state.items));
       })
       .addCase(fetchLabById.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      .addCase(fetchLabBySlug.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchLabBySlug.fulfilled, (state, action) => {
+        state.loading = false;
+        const index = state.items.findIndex((lab) => lab.id === action.payload.id);
+        if (index >= 0) {
+          state.items[index] = action.payload;
+        } else {
+          state.items.unshift(action.payload);
+        }
+        saveToCache(CACHE_KEY, newestFirst(state.items));
+      })
+      .addCase(fetchLabBySlug.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       });

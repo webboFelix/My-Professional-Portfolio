@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "./useRedux";
-import { fetchVideos, fetchVideoById } from "@/lib/slices/videosSlice";
+import {
+  fetchVideos,
+  fetchVideoById,
+  fetchVideoBySlug,
+} from "@/lib/slices/videosSlice";
 
 export function useVideos() {
   const dispatch = useAppDispatch();
@@ -26,6 +30,20 @@ export function useVideoById(id: string) {
       dispatch(fetchVideoById(id));
     }
   }, [id, video, dispatch]);
+
+  return { video, loading, error };
+}
+
+export function useVideoBySlug(slug: string) {
+  const dispatch = useAppDispatch();
+  const { items, loading, error } = useAppSelector((state) => state.videos);
+  const video = items.find((item) => item.slug === slug);
+
+  useEffect(() => {
+    if (!video) {
+      dispatch(fetchVideoBySlug(slug));
+    }
+  }, [dispatch, slug, video]);
 
   return { video, loading, error };
 }

@@ -5,6 +5,16 @@ import { openBackendSession } from "@/lib/bffSession.mjs";
 
 const cookieName = "admin_session";
 
+function getErrorCauseCode(error: unknown) {
+  if (!(error instanceof Error) || typeof error.cause !== "object" || !error.cause) {
+    return undefined;
+  }
+  if (!("code" in error.cause) || typeof error.cause.code !== "string") {
+    return undefined;
+  }
+  return error.cause.code;
+}
+
 export async function proxy(request: NextRequest) {
   if (
     request.nextUrl.pathname === "/login" ||
@@ -46,8 +56,9 @@ export async function proxy(request: NextRequest) {
       });
     }
   } catch (error) {
+    const causeCode = getErrorCauseCode(error);
     console.error(
-      `Protected updater page authentication failed (${error instanceof Error ? error.name : "unknown error"}).`,
+      `Protected updater page authentication failed (${error instanceof Error ? error.name : "unknown error"}${causeCode ? `, ${causeCode}` : ""}).`,
     );
     return new NextResponse("Administrator authentication is unavailable.", {
       status: 503,

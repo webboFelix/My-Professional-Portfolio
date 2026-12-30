@@ -31,9 +31,6 @@ function respondError(res, error, operation) {
   if (error?.code === "CHEATSHEET_HAS_SECTIONS") {
     return res.status(409).json({ error: error.message });
   }
-  if (error?.code === "CHEATSHEET_LAST_PUBLISHED_SECTION") {
-    return res.status(409).json({ error: error.message });
-  }
   const code = error?.code || error?.cause?.code;
   if (typeof code === "string" && code.startsWith("SQLITE_CONSTRAINT")) {
     return res.status(409).json({ error: "The change conflicts with existing cheatsheet content." });

@@ -65,7 +65,7 @@ export const fetchProjectById = createAsyncThunk(
   "projects/fetchProjectById",
   async (id: string, { rejectWithValue }) => {
     try {
-      const response = await api.get<any>(`/api/projects/${id}`);
+      const response = await api.get<any>(`/api/portfolio/projects/${encodeURIComponent(id)}`);
       return normalizeProject(response.data);
     } catch (error) {
       return rejectWithValue((error as Error).message);

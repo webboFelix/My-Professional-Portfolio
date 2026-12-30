@@ -77,7 +77,7 @@ export const fetchPostBySlug = createAsyncThunk(
   "posts/fetchPostBySlug",
   async (slug: string, { rejectWithValue }) => {
     try {
-      const response = await api.get<any>(`/api/posts/${slug}`);
+      const response = await api.get<any>(`/api/posts/${encodeURIComponent(slug)}`);
       return normalizePost(response.data);
     } catch (error) {
       return rejectWithValue((error as Error).message);

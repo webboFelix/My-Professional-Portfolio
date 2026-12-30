@@ -62,7 +62,12 @@ async function forward(request: NextRequest, context: RouteContext) {
     headers,
     cache: "no-store",
     redirect: "manual",
-    signal: AbortSignal.timeout(120_000),
+    signal: AbortSignal.timeout(
+      request.method === "POST" &&
+        request.nextUrl.pathname === "/api/cheatsheets/admin/sync"
+        ? 150_000
+        : 120_000,
+    ),
   };
   if (request.method !== "GET" && request.body) {
     init.body = request.body;

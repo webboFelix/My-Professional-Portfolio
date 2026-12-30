@@ -56,8 +56,9 @@ Set these server-side environment variables for the updater deployment:
 Vercel sets `NODE_ENV=production` for production deployments.
 The public portfolio's separate Vercel project also needs
 `BACKEND_API_URL=https://<your-render-service>.onrender.com/api` for its
-server-side API rewrite. That URL is configuration, not a credential; it must
-not expose the Render database or Cloudinary secrets.
+server-side API rewrite and `NEXT_PUBLIC_SITE_URL` set to the public portfolio
+origin for canonical and social preview URLs. The backend URL is configuration,
+not a credential; it must not expose the Render database or Cloudinary secrets.
 
 Never prefix either value with `NEXT_PUBLIC_`. Vercel-to-Render calls use HTTPS.
 The updater encrypts the backend session token into its `HttpOnly`, `Secure`

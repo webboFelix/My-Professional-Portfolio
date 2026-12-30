@@ -56,12 +56,14 @@ app.use((req, res, next) => {
   const isDocumentRequest = req.path.startsWith("/api/upload/documents");
   const isCertificateUpload =
     req.method === "POST" && req.path === "/api/certificates/admin";
+  const isMarkdownSync =
+    req.method === "POST" && req.path === "/api/cheatsheets/admin/sync";
   const timeout = setTimeout(() => {
     console.warn(`Request timed out: ${req.method} ${req.path}`);
     if (!res.headersSent) {
       res.status(504).json({ error: "The request timed out." });
     }
-  }, isDocumentRequest || isCertificateUpload ? 120000 : 35000);
+  }, isDocumentRequest || isCertificateUpload || isMarkdownSync ? 120000 : 35000);
 
   res.on("finish", () => clearTimeout(timeout));
   res.on("close", () => clearTimeout(timeout));

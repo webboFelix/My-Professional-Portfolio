@@ -389,20 +389,24 @@ async function verifyCloudinaryAsset(url) {
   }
 }
 
-async function findDocument(client, disciplineId, slug) {
-  const result = await client.execute({
-    sql: "SELECT * FROM cheatsheet_documents WHERE discipline_id = ? AND slug = ?",
-    args: [disciplineId, slug],
-  });
-  return result.rows[0] || null;
+async function loadRowsForDisciplines(client, table, columns, disciplineIds) {
+  const chunks = [];
+  for (let index = 0; index < disciplineIds.length; index += 500) {
+    chunks.push(disciplineIds.slice(index, index + 500));
+  }
+  const results = await Promise.all(
+    chunks.map((ids) =>
+      client.execute({
+        sql: `SELECT ${columns} FROM ${table} WHERE discipline_id IN (${ids.map(() => "?").join(", ")})`,
+        args: ids,
+      }),
+    ),
+  );
+  return results.flatMap((result) => result.rows);
 }
 
-async function findSection(client, disciplineId, slug) {
-  const result = await client.execute({
-    sql: "SELECT id, sort_order, content_md FROM cheatsheet_sections WHERE discipline_id = ? AND slug = ?",
-    args: [disciplineId, slug],
-  });
-  return result.rows[0] || null;
+function documentLookupKey(disciplineId, slug) {
+  return `${disciplineId}\u0000${slug}`;
 }
 
 async function storePendingDocument(client, options) {
@@ -624,6 +628,40 @@ export async function syncCheatsheetMarkdown({
     failed: 0,
     results: [],
   };
+  const disciplineResult = await client.execute(
+    "SELECT id, slug, technologies_json FROM cheatsheet_disciplines",
+  );
+  const disciplinesBySlug = new Map(
+    disciplineResult.rows.map((row) => [row.slug, row]),
+  );
+  const disciplineIds = [
+    ...new Set(
+      files
+        .map((file) => disciplinesBySlug.get(file.metadata.discipline)?.id)
+        .filter((id) => id !== undefined && id !== null),
+    ),
+  ];
+  const [documents, sections] = await Promise.all([
+    loadRowsForDisciplines(client, "cheatsheet_documents", "*", disciplineIds),
+    loadRowsForDisciplines(
+      client,
+      "cheatsheet_sections",
+      "id, discipline_id, slug, content_md",
+      disciplineIds,
+    ),
+  ]);
+  const documentsByKey = new Map(
+    documents.map((document) => [
+      documentLookupKey(document.discipline_id, document.slug),
+      document,
+    ]),
+  );
+  const sectionsByKey = new Map(
+    sections.map((section) => [
+      documentLookupKey(section.discipline_id, section.slug),
+      section,
+    ]),
+  );
   let uploader = uploadAsset;
 
   if (!dryRun && !uploader) {
@@ -634,11 +672,7 @@ export async function syncCheatsheetMarkdown({
   for (const file of files) {
     const { metadata } = file;
     try {
-      const disciplineResult = await client.execute({
-        sql: "SELECT id, technologies_json FROM cheatsheet_disciplines WHERE slug = ?",
-        args: [metadata.discipline],
-      });
-      const disciplineRow = disciplineResult.rows[0];
+      const disciplineRow = disciplinesBySlug.get(metadata.discipline);
       const disciplineId = disciplineRow?.id;
       if (!disciplineId) {
         throw new Error(`No published discipline matches "${metadata.discipline}".`);
@@ -657,10 +691,9 @@ export async function syncCheatsheetMarkdown({
         }
       }
 
-      const [existing, section] = await Promise.all([
-        findDocument(client, disciplineId, metadata.slug),
-        findSection(client, disciplineId, metadata.slug),
-      ]);
+      const lookupKey = documentLookupKey(disciplineId, metadata.slug);
+      const existing = documentsByKey.get(lookupKey);
+      const section = sectionsByKey.get(lookupKey);
       if (
         existing?.status === "uploaded" &&
         existing.content_hash === file.hash

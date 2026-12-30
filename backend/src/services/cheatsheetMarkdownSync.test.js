@@ -289,3 +289,40 @@ test("Markdown sync is dry-run by default, retries safely, versions changes, and
   );
   assert.equal(section.rows[0].content_md, "## Overview\n\nUpdated reference content.");
 });
+
+test("Markdown sync batches database lookups when previewing multiple files", async (t) => {
+  const client = createClient({ url: ":memory:" });
+  const contentRoot = await mkdtemp(path.join(os.tmpdir(), "cheatsheet-sync-batch-"));
+  t.after(async () => {
+    await client.close();
+    await rm(contentRoot, { recursive: true, force: true });
+  });
+  await runMigrations(client);
+  await seedCheatsheetContent(initialCheatsheetSeed, client);
+  const linuxDirectory = path.join(contentRoot, "linux");
+  await mkdir(linuxDirectory);
+  await Promise.all(
+    ["one", "two", "three"].map((slug) =>
+      writeFile(
+        path.join(linuxDirectory, `${slug}.md`),
+        markdown(undefined, { slug, title: `Linux ${slug}` }),
+        "utf8",
+      ),
+    ),
+  );
+
+  const queries = [];
+  const trackingClient = {
+    execute: async (query) => {
+      queries.push(typeof query === "string" ? query : query.sql);
+      return client.execute(query);
+    },
+  };
+  const report = await syncCheatsheetMarkdown({
+    client: trackingClient,
+    contentRoot,
+  });
+
+  assert.equal(report.wouldCreate, 3);
+  assert.equal(queries.length, 3);
+});

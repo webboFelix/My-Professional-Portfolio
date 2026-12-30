@@ -15,7 +15,7 @@ import { grantGuestAccess, grantOperativeAccess } from "@/lib/access";
 import { site } from "@/lib/site";
 import { profile } from "@/lib/profile";
 
-export function OperativeGate() {
+export function OperativeGate({ returnTo }: { returnTo: string }) {
   const router = useRouter();
   const [challenge, setChallenge] = useState(INITIAL_CHALLENGE);
   const [answer, setAnswer] = useState("");
@@ -37,7 +37,7 @@ export function OperativeGate() {
     if (verifyChallenge(challenge, answer)) {
       setSuccess(true);
       grantOperativeAccess();
-      window.setTimeout(() => router.push("/home"), 800);
+      window.setTimeout(() => router.replace(returnTo), 800);
     } else {
       setShake(true);
       setError("ACCESS DENIED — invalid solution");
@@ -48,7 +48,7 @@ export function OperativeGate() {
 
   const onGuest = () => {
     grantGuestAccess();
-    router.push("/home");
+    router.replace(returnTo);
   };
 
   return (

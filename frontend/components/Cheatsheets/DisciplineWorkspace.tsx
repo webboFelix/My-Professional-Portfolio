@@ -30,7 +30,6 @@ import {
   Minimize2,
   PanelRightClose,
   PanelRightOpen,
-  Share2,
   Shield,
   Star,
   Terminal,
@@ -48,6 +47,7 @@ import {
 } from "@/lib/cheatsheets";
 import { DisciplineIcon } from "@/components/icons/DisciplineIcon";
 import { TechnologyIcon } from "@/components/icons/TechnologyIcon";
+import { ShareContent } from "@/components/ShareContent";
 import {
   adjacentItem,
   boundaryDirection,
@@ -206,21 +206,6 @@ export function DisciplineWorkspace({
     return () => document.removeEventListener("fullscreenchange", updateFullscreenState);
   }, []);
 
-  const shareGuide = () => {
-    if (!discipline) return;
-    const url = window.location.href;
-    if (typeof navigator.share === "function") {
-      void navigator
-        .share({ title: discipline.title, text: discipline.description, url })
-        .catch((error: unknown) => {
-          if (error instanceof DOMException && error.name === "AbortError") return;
-          void copyText(url, "share");
-        });
-      return;
-    }
-    void copyText(url, "share");
-  };
-
   const toggleWorkspaceFullscreen = async () => {
     const element = workspaceRef.current;
     if (!element) return;
@@ -299,6 +284,11 @@ export function DisciplineWorkspace({
     sectionSlug: "",
     href: `/cheatsheets/${encodeURIComponent(discipline.slug)}`,
   };
+  const shareCanonicalPath = selectedSection
+    ? `/cheatsheets/${encodeURIComponent(discipline.slug)}?section=${encodeURIComponent(selectedSection.id)}`
+    : selectedTechnology
+      ? `/cheatsheets/${encodeURIComponent(discipline.slug)}?technology=${encodeURIComponent(selectedTechnology)}`
+      : `/cheatsheets/${encodeURIComponent(discipline.slug)}`;
 
   return (
     <div className="knowledge-discipline-page" ref={workspaceRef}>
@@ -329,27 +319,12 @@ export function DisciplineWorkspace({
             <Bookmark size={13} fill={isBookmarked(disciplineItem.key) ? "currentColor" : "none"} />
             <span>{isBookmarked(disciplineItem.key) ? "Bookmarked" : "Bookmark"}</span>
           </button>
-          <button
-            type="button"
-            className="knowledge-guide-copy"
-            onClick={shareGuide}
-            aria-label={
-              copied === "failed:share"
-                ? "Could not copy the discipline link"
-                : copied === "share"
-                  ? "Discipline link copied"
-                  : "Share discipline"
-            }
-          >
-            {copied === "share" ? <Check size={13} /> : <Share2 size={13} />}
-            <span>
-              {copied === "failed:share"
-                ? "Copy failed"
-                : copied === "share"
-                  ? "Copied"
-                  : "Share"}
-            </span>
-          </button>
+          <ShareContent
+            title={selectedSection?.title || discipline.title}
+            description={selectedSection?.summary || discipline.description}
+            contentType="cheatsheet"
+            canonicalPath={shareCanonicalPath}
+          />
           <button
             type="button"
             className="knowledge-guide-copy knowledge-guide-fullscreen"

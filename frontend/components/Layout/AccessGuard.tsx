@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { hasAccess } from "@/lib/access";
+import { sanitizeReturnTo } from "@/lib/returnTo.mjs";
 
 export function AccessGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -11,7 +12,12 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!hasAccess()) {
-      router.replace("/gate");
+      const returnTo = sanitizeReturnTo(
+        `${window.location.pathname}${window.location.search}${window.location.hash}`,
+      );
+      router.replace(
+        returnTo ? `/gate?returnTo=${encodeURIComponent(returnTo)}` : "/gate",
+      );
       return;
     }
     setReady(true);

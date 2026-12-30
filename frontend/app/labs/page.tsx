@@ -109,7 +109,7 @@ export default function LabsPage() {
                   >
                     {categoryLabs.map((lab, index) => (
                       <motion.div key={lab.id} variants={item}>
-                        <Link href={`/labs/${lab.id}`}>
+                        <Link href={`/labs/${encodeURIComponent(lab.slug || lab.id)}`}>
                           <Lab3DCube
                             difficulty={
                               (lab.difficulty?.toLowerCase() as

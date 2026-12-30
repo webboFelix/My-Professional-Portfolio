@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Link from "next/link";
 import { useVideos } from "@/lib/hooks/useVideos";
 import { GlassCard } from "@/components/UI/GlassCard";
 import { Matrix3D } from "@/components/Effects/Matrix3D";
@@ -103,11 +104,8 @@ export default function VideosPage() {
                     {categoryVideos.map((video, index) => (
                       <motion.div key={video.id} variants={item}>
                         <Video3DCard index={index}>
-                          <motion.a
-                            href={video.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            whileHover={{ y: -4 }}
+                          <Link
+                            href={`/videos/${encodeURIComponent(video.slug || video.id)}`}
                             className="block h-full"
                           >
                             {/* Video Thumbnail */}
@@ -145,7 +143,7 @@ export default function VideosPage() {
                                 <span>Watch →</span>
                               </div>
                             </div>
-                          </motion.a>
+                          </Link>
                         </Video3DCard>
                       </motion.div>
                     ))}

@@ -598,7 +598,7 @@ export default function CheatsheetsManagementPage() {
       const response = await api.post<MarkdownSyncReport>("/cheatsheets/admin/sync", {
         dryRun,
         ...(dryRun ? {} : { confirmation: "SYNC" }),
-      });
+      }, { timeout: 140_000 });
       setSyncReport(response.data);
       setSyncConfirmation("");
       toast(

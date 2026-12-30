@@ -23,6 +23,7 @@ const CACHE_KEY = "portfolio_cache_videos";
 function normalizeVideo(raw: any): Video {
   return {
     id: raw.$id || raw.id,
+    slug: raw.slug || raw.$id || raw.id,
     title: raw.title,
     description: raw.description,
     url: raw.cloudinaryUrl || raw.url,
@@ -70,6 +71,18 @@ export const fetchVideoById = createAsyncThunk(
   },
 );
 
+export const fetchVideoBySlug = createAsyncThunk(
+  "videos/fetchVideoBySlug",
+  async (slug: string, { rejectWithValue }) => {
+    try {
+      const response = await api.get<any>(`/api/videos/${encodeURIComponent(slug)}`);
+      return normalizeVideo(response.data);
+    } catch (error) {
+      return rejectWithValue((error as Error).message);
+    }
+  },
+);
+
 const videosSlice = createSlice({
   name: "videos",
   initialState,
@@ -107,6 +120,23 @@ const videosSlice = createSlice({
         }
       })
       .addCase(fetchVideoById.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      .addCase(fetchVideoBySlug.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchVideoBySlug.fulfilled, (state, action) => {
+        state.loading = false;
+        const index = state.items.findIndex((video) => video.id === action.payload.id);
+        if (index >= 0) {
+          state.items[index] = action.payload;
+        } else {
+          state.items.unshift(action.payload);
+        }
+      })
+      .addCase(fetchVideoBySlug.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       });

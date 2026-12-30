@@ -330,17 +330,6 @@ test("cheatsheet content is public only when published and all management requir
     assert.equal(
       (
         await jsonRequest(
-          `/admin/sections/${secondSection.id}`,
-          "DELETE",
-          undefined,
-          sessionToken,
-        )
-      ).status,
-      409,
-    );
-    assert.equal(
-      (
-        await jsonRequest(
           `/admin/disciplines/${createdDiscipline.id}`,
           "PUT",
           { published: false },

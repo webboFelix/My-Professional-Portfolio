@@ -26,6 +26,7 @@ import type {
 } from "@/lib/cheatsheets";
 import { useToast } from "@/components/providers/ToastProvider";
 import { TagPicker } from "@/components/ui/TagPicker";
+import { slugifyMarkdownFilename } from "@/lib/markdownFilename.mjs";
 
 const maxMarkdownBytes = 10 * 1024 * 1024;
 const previewCharacterLimit = 1800;
@@ -175,11 +176,25 @@ export default function UploadCheatsheetMarkdownPage() {
       const content = new TextDecoder("utf-8", { fatal: true }).decode(
         await selectedFile.arrayBuffer(),
       );
-      setFile(selectedFile);
+      const fileSlug = slugifyMarkdownFilename(selectedFile.name);
+      if (!fileSlug) {
+        setError("The filename needs an ASCII letter or number to create a URL-safe slug.");
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        return;
+      }
+      const uploadFileName = `${fileSlug}.md`;
+      const uploadFile =
+        selectedFile.name === uploadFileName
+          ? selectedFile
+          : new File([selectedFile], uploadFileName, {
+              type: selectedFile.type,
+              lastModified: selectedFile.lastModified,
+            });
+      setFile(uploadFile);
       setFileUrl(URL.createObjectURL(selectedFile));
       setMarkdown(content);
       const heading = content.match(/^#\s+(.+)$/m)?.[1]?.trim();
-      setTitle(heading || selectedFile.name.replace(/\.md$/i, "").replaceAll("-", " "));
+      setTitle(heading || fileSlug.replaceAll("-", " "));
     } catch {
       setError("The Markdown file could not be read as UTF-8 text.");
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -604,7 +619,7 @@ export default function UploadCheatsheetMarkdownPage() {
             </h2>
             <ul className="space-y-1 text-[9px] leading-4 text-slate-300">
               <li className="flex gap-1.5"><ShieldCheck size={11} className="mt-0.5 shrink-0 text-emerald-400" /> Upload reviewed, accurate Markdown content.</li>
-              <li className="flex gap-1.5"><ShieldCheck size={11} className="mt-0.5 shrink-0 text-emerald-400" /> File slug must match the selected discipline metadata.</li>
+              <li className="flex gap-1.5"><ShieldCheck size={11} className="mt-0.5 shrink-0 text-emerald-400" /> Local filenames are normalized to a lowercase URL-safe slug.</li>
               <li className="flex gap-1.5"><ShieldCheck size={11} className="mt-0.5 shrink-0 text-emerald-400" /> Uploads are versioned and linked to the catalog record.</li>
             </ul>
           </section>

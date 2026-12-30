@@ -638,31 +638,20 @@ export async function updateSection(id, data, client = getDatabaseClient()) {
 }
 
 export async function deleteSection(id, client = getDatabaseClient()) {
-  const result = await client.execute({
-    sql: `DELETE FROM cheatsheet_sections
-      WHERE id = ?
-        AND NOT (
-          published = 1
-          AND EXISTS (
-            SELECT 1 FROM cheatsheet_disciplines d
-            WHERE d.id = cheatsheet_sections.discipline_id AND d.published = 1
-          )
-          AND NOT EXISTS (
-            SELECT 1 FROM cheatsheet_sections other
-            WHERE other.discipline_id = cheatsheet_sections.discipline_id
-              AND other.published = 1 AND other.id <> ?
-          )
-        )`,
-    args: [id, id],
-  });
-  if (result.rowsAffected) return true;
-  const current = await getRawSection(id, client);
-  if (!current) return false;
-  const error = new Error(
-    "Unpublish the discipline or publish another subsection before deleting its last published subsection.",
+  const results = await client.batch(
+    [
+      {
+        sql: "UPDATE cheatsheet_documents SET section_id = NULL WHERE section_id = ?",
+        args: [id],
+      },
+      {
+        sql: "DELETE FROM cheatsheet_sections WHERE id = ?",
+        args: [id],
+      },
+    ],
+    "write",
   );
-  error.code = "CHEATSHEET_LAST_PUBLISHED_SECTION";
-  throw error;
+  return results[1].rowsAffected > 0;
 }
 
 export async function reorderSections(disciplineId, orderedIds, client = getDatabaseClient()) {

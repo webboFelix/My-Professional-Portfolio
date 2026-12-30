@@ -6,6 +6,7 @@ import { AppShell } from "@/components/Layout/AppShell";
 import { ReduxProvider } from "@/components/providers/ReduxProvider";
 import { CyberSpiderCursor } from "@/components/Effects/CyberSpiderCursor";
 import { site } from "@/lib/site";
+import { getSiteOrigin } from "@/lib/contentMetadata";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -18,6 +19,7 @@ const orbitron = Orbitron({
 });
 
 export const metadata: Metadata = {
+  metadataBase: getSiteOrigin(),
   title: `${site.name} | ${site.title}`,
   description: site.tagline,
   manifest: "/manifest.webmanifest",

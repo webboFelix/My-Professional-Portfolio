@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "./useRedux";
-import { fetchLabs, fetchLabById } from "@/lib/slices/labsSlice";
+import {
+  fetchLabs,
+  fetchLabById,
+  fetchLabBySlug,
+} from "@/lib/slices/labsSlice";
 
 export function useLabs() {
   const dispatch = useAppDispatch();
@@ -26,6 +30,20 @@ export function useLabById(id: string) {
       dispatch(fetchLabById(id));
     }
   }, [id, lab, dispatch]);
+
+  return { lab, loading, error };
+}
+
+export function useLabBySlug(slug: string) {
+  const dispatch = useAppDispatch();
+  const { items, loading, error } = useAppSelector((state) => state.labs);
+  const lab = items.find((item) => item.slug === slug);
+
+  useEffect(() => {
+    if (!lab) {
+      dispatch(fetchLabBySlug(slug));
+    }
+  }, [dispatch, lab, slug]);
 
   return { lab, loading, error };
 }

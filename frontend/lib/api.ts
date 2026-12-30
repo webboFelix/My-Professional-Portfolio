@@ -40,6 +40,7 @@ export interface Post {
 
 export interface Lab {
   id: string;
+  slug: string;
   title: string;
   description?: string;
   writeUp?: string;
@@ -79,6 +80,7 @@ export interface LogEntry {
 
 export interface Video {
   id: string;
+  slug: string;
   title: string;
   description: string;
   url: string;
