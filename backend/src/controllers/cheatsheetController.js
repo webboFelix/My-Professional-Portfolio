@@ -12,12 +12,15 @@ import {
   updateDiscipline,
   updateSection,
 } from "../db/cheatsheetRepository.js";
-import { syncCheatsheetMarkdown } from "../services/cheatsheetMarkdownSync.js";
+import {
+  syncCheatsheetMarkdown,
+  syncUploadedCheatsheetMarkdown,
+} from "../services/cheatsheetMarkdownSync.js";
 import { respondWithApiError } from "../utils/apiError.js";
 
 const markdownContentCache = new Map();
 const markdownCacheTtlMs = 5 * 60 * 1000;
-const maxMarkdownResponseBytes = 2 * 1024 * 1024;
+const maxMarkdownResponseBytes = 10 * 1024 * 1024;
 
 function respondError(res, error, operation) {
   if (error?.code === "CHEATSHEET_DOCUMENT_UNAVAILABLE") {
@@ -265,5 +268,77 @@ export async function syncAdminMarkdown(req, res) {
     return res.status(report.failed ? 207 : 200).json(report);
   } catch (error) {
     return respondError(res, error, "synchronize cheatsheet Markdown");
+  }
+}
+
+export async function uploadAdminMarkdown(req, res) {
+  const {
+    discipline,
+    subdiscipline,
+    title,
+    description,
+    category,
+    difficulty,
+    tags: tagsValue,
+    published: publishedValue,
+    updateExisting: updateExistingValue = "false",
+    dryRun: dryRunValue = "true",
+    confirmation,
+  } = req.body ?? {};
+  if (!req.file) {
+    return res.status(400).json({ error: "Select a Markdown file to upload." });
+  }
+  if (
+    typeof discipline !== "string" ||
+    typeof subdiscipline !== "string" ||
+    typeof title !== "string" ||
+    typeof description !== "string" ||
+    typeof category !== "string" ||
+    typeof difficulty !== "string"
+  ) {
+    return res.status(400).json({ error: "Complete the Markdown file metadata." });
+  }
+  if (dryRunValue !== "true" && dryRunValue !== "false") {
+    return res.status(400).json({ error: "dryRun must be true or false." });
+  }
+  if (publishedValue !== "true" && publishedValue !== "false") {
+    return res.status(400).json({ error: "Select whether this file should be published." });
+  }
+  if (updateExistingValue !== "true" && updateExistingValue !== "false") {
+    return res.status(400).json({ error: "updateExisting must be true or false." });
+  }
+  let tags;
+  try {
+    tags = JSON.parse(tagsValue ?? "[]");
+  } catch {
+    return res.status(400).json({ error: "Tags must be a valid list." });
+  }
+  const dryRun = dryRunValue === "true";
+  if (!dryRun && confirmation !== "SYNC") {
+    return res.status(400).json({
+      error: 'Set confirmation to "SYNC" to upload the Markdown file.',
+    });
+  }
+
+  try {
+    const report = await syncUploadedCheatsheetMarkdown({
+      content: req.file.buffer,
+      fileName: req.file.originalname,
+      metadata: {
+        discipline,
+        subdiscipline,
+        title,
+        description,
+        category,
+        difficulty,
+        tags,
+        published: publishedValue === "true",
+      },
+      updateExisting: updateExistingValue === "true",
+      dryRun,
+    });
+    return res.status(report.failed ? 207 : 200).json(report);
+  } catch (error) {
+    return respondError(res, error, "upload cheatsheet Markdown");
   }
 }

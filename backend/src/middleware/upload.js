@@ -19,6 +19,14 @@ export const documentUpload = multer({
   },
 });
 
+export const cheatsheetMarkdownUpload = multer({
+  storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    files: 1,
+  },
+});
+
 const configuredCertificateLimit = Number(process.env.CERTIFICATE_MAX_FILE_SIZE_MB);
 const certificateLimitMb =
   Number.isFinite(configuredCertificateLimit) && configuredCertificateLimit > 0

@@ -18,7 +18,7 @@ const allowedCategories = new Set([
   "learning_path",
   "overview",
 ]);
-const maxMarkdownBytes = 2 * 1024 * 1024;
+const maxMarkdownBytes = 10 * 1024 * 1024;
 const maxMarkdownFiles = 2000;
 
 function parseYamlScalar(value, field) {
@@ -36,7 +36,7 @@ function parseYamlScalar(value, field) {
 
 export function parseMarkdownDocument(source, relativePath) {
   if (Buffer.byteLength(source, "utf8") > maxMarkdownBytes) {
-    throw new TypeError("Markdown document exceeds the 2 MiB limit.");
+    throw new TypeError("Markdown document exceeds the 10 MiB limit.");
   }
 
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
@@ -138,6 +138,126 @@ export function parseMarkdownDocument(source, relativePath) {
     fileSize: Buffer.byteLength(source, "utf8"),
     relativePath: segments.join("/"),
   };
+}
+
+function parseUploadedMarkdown(content, fileName, metadata) {
+  if (!Buffer.isBuffer(content) || content.length === 0) {
+    throw new TypeError("A non-empty Markdown file is required.");
+  }
+  if (content.length > maxMarkdownBytes) {
+    throw new TypeError("Markdown document exceeds the 10 MiB limit.");
+  }
+  if (
+    typeof fileName !== "string" ||
+    !fileName ||
+    fileName.includes("/") ||
+    fileName.includes("\\") ||
+    !fileName.toLowerCase().endsWith(".md")
+  ) {
+    throw new TypeError("Upload a single Markdown file with a .md extension.");
+  }
+  const {
+    discipline,
+    subdiscipline,
+    title,
+    description,
+    category,
+    difficulty,
+    tags,
+    published,
+  } = metadata ?? {};
+  if (typeof discipline !== "string" || !slugPattern.test(discipline)) {
+    throw new TypeError("A valid discipline slug is required.");
+  }
+  if (typeof subdiscipline !== "string" || !subdiscipline.trim()) {
+    throw new TypeError("A subdiscipline is required.");
+  }
+  if (subdiscipline.trim().length > 120) {
+    throw new TypeError("Subdiscipline must be no longer than 120 characters.");
+  }
+  if (typeof title !== "string" || !title.trim()) {
+    throw new TypeError("A title is required.");
+  }
+  if (title.trim().length > 160) {
+    throw new TypeError("Title must be no longer than 160 characters.");
+  }
+  if (typeof description !== "string" || !description.trim()) {
+    throw new TypeError("A description is required.");
+  }
+  if (description.trim().length > 600) {
+    throw new TypeError("Description must be no longer than 600 characters.");
+  }
+  if (!allowedCategories.has(category) || category === "overview") {
+    throw new TypeError("A supported content category is required.");
+  }
+  if (!["Beginner", "Intermediate", "Advanced"].includes(difficulty)) {
+    throw new TypeError("Difficulty must be Beginner, Intermediate, or Advanced.");
+  }
+  if (
+    !Array.isArray(tags) ||
+    tags.length > 40 ||
+    !tags.every(
+      (tag) => typeof tag === "string" && tag.trim() && tag.length <= 240,
+    )
+  ) {
+    throw new TypeError("Tags must be a list of at most 40 non-empty strings.");
+  }
+  if (typeof published !== "boolean") {
+    throw new TypeError("Publish status must be selected.");
+  }
+
+  const filenameSlug = fileName.slice(0, -3);
+  if (!slugPattern.test(filenameSlug)) {
+    throw new TypeError("The Markdown filename must use a lowercase URL-safe slug.");
+  }
+  const markdownBody = new TextDecoder("utf-8", { fatal: true })
+    .decode(content)
+    .replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "")
+    .trim();
+  if (!markdownBody) throw new TypeError("Markdown document body cannot be empty.");
+  if (published && markdownBody.length < 80) {
+    throw new TypeError("Published Markdown needs at least 80 characters of documentation.");
+  }
+
+  const frontmatter = [
+    `title: ${JSON.stringify(title.trim())}`,
+    `slug: ${JSON.stringify(filenameSlug)}`,
+    `discipline: ${JSON.stringify(discipline)}`,
+    `category: ${JSON.stringify(category)}`,
+    `description: ${JSON.stringify(description.trim())}`,
+    `difficulty: ${JSON.stringify(difficulty)}`,
+    `platforms:`,
+    `  - ${JSON.stringify(subdiscipline.trim())}`,
+    `tags:`,
+    ...(tags.length
+      ? [...new Set(tags.map((tag) => tag.trim()))].map((tag) => `  - ${JSON.stringify(tag)}`)
+      : [`  []`]),
+    `version: "1.0.0"`,
+    `status: "${published ? "published" : "draft"}"`,
+    `updated_at: "${new Date().toISOString().slice(0, 10)}"`,
+  ].join("\n");
+  const source = `---\n${frontmatter}\n---\n${markdownBody}`;
+  const relativePath = path.posix.join(discipline, fileName);
+  const parsed = parseMarkdownDocument(source, relativePath);
+  return {
+    ...parsed,
+    fileSize: content.length,
+    sourceContent: Buffer.from(content),
+    markdownPath: path.posix.join("content", "cheatsheets", discipline, fileName),
+  };
+}
+
+function parseStoredStringArray(value, field) {
+  let parsed;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    throw new Error(`Stored cheatsheet ${field} is not valid JSON.`);
+  }
+  if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === "string")) {
+    throw new Error(`Stored cheatsheet ${field} must be a string array.`);
+  }
+  return parsed;
 }
 
 async function collectMarkdownFiles(root, directory = root, files = []) {
@@ -461,10 +581,12 @@ export async function syncCheatsheetMarkdown({
   contentRoot = defaultContentRoot,
   dryRun = true,
   uploadAsset,
+  uploadedFile,
+  allowUploadedUpdate = false,
   cloudName = getSecret("cloudinary_cloud_name"),
   now = () => new Date().toISOString(),
 } = {}) {
-  const files = await collectMarkdownFiles(contentRoot);
+  const files = uploadedFile ? [uploadedFile] : await collectMarkdownFiles(contentRoot);
   const report = {
     dryRun,
     discovered: files.length,
@@ -486,12 +608,26 @@ export async function syncCheatsheetMarkdown({
     const { metadata } = file;
     try {
       const disciplineResult = await client.execute({
-        sql: "SELECT id FROM cheatsheet_disciplines WHERE slug = ?",
+        sql: "SELECT id, technologies_json FROM cheatsheet_disciplines WHERE slug = ?",
         args: [metadata.discipline],
       });
-      const disciplineId = disciplineResult.rows[0]?.id;
+      const disciplineRow = disciplineResult.rows[0];
+      const disciplineId = disciplineRow?.id;
       if (!disciplineId) {
         throw new Error(`No published discipline matches "${metadata.discipline}".`);
+      }
+      if (uploadedFile) {
+        const supportedSubdisciplines = parseStoredStringArray(
+          disciplineRow.technologies_json,
+          "technologies",
+        );
+        const selectedSubdiscipline = metadata.platforms[0];
+        if (
+          !supportedSubdisciplines.includes(selectedSubdiscipline) &&
+          !(supportedSubdisciplines.length === 0 && selectedSubdiscipline === "General")
+        ) {
+          throw new TypeError("Select a subdiscipline listed for this discipline.");
+        }
       }
 
       const [existing, section] = await Promise.all([
@@ -504,6 +640,16 @@ export async function syncCheatsheetMarkdown({
       ) {
         report.unchanged += 1;
         report.results.push({ path: file.relativePath, status: "unchanged" });
+        continue;
+      }
+
+      if (uploadedFile && !allowUploadedUpdate && (existing || section)) {
+        report.failed += 1;
+        report.results.push({
+          path: file.relativePath,
+          status: "failed",
+          error: "Content already exists. Enable Update Existing to replace it.",
+        });
         continue;
       }
 
@@ -544,7 +690,7 @@ export async function syncCheatsheetMarkdown({
 
       let uploadResult;
       try {
-        const content = await readFile(file.sourcePath);
+        const content = file.sourceContent ?? await readFile(file.sourcePath);
         uploadResult = await uploader(content, {
           publicId,
           fileName: `${metadata.slug}.md`,
@@ -608,4 +754,19 @@ export async function syncCheatsheetMarkdown({
   }
 
   return report;
+}
+
+export async function syncUploadedCheatsheetMarkdown({
+  content,
+  fileName,
+  metadata,
+  updateExisting = false,
+  ...options
+} = {}) {
+  const uploadedFile = parseUploadedMarkdown(content, fileName, metadata);
+  return syncCheatsheetMarkdown({
+    ...options,
+    uploadedFile,
+    allowUploadedUpdate: updateExisting,
+  });
 }

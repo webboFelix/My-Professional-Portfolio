@@ -64,6 +64,7 @@ test("cheatsheet content is public only when published and all management requir
       ["/admin/sections/missing", "PUT"],
       ["/admin/sections/missing", "DELETE"],
       ["/admin/sections/reorder", "PUT"],
+      ["/admin/upload", "POST"],
     ];
     const unauthenticatedResponses = await Promise.all(
       administrativeRequests.map(([path, method]) => jsonRequest(path, method)),
@@ -109,6 +110,46 @@ test("cheatsheet content is public only when published and all management requir
     );
     assert.equal(createdDisciplineResponse.status, 201);
     const createdDiscipline = await createdDisciplineResponse.json();
+
+    const markdownUploadForm = (dryRun, confirmation) => {
+      const form = new FormData();
+      form.append("discipline", "linux");
+      form.append("subdiscipline", "Linux");
+      form.append("title", "Manual Linux guide");
+      form.append("description", "A reviewed read-only Linux reference.");
+      form.append("category", "command");
+      form.append("difficulty", "Beginner");
+      form.append("tags", JSON.stringify(["linux", "inventory"]));
+      form.append("published", "false");
+      form.append("updateExisting", "false");
+      form.append("dryRun", String(dryRun));
+      if (confirmation) form.append("confirmation", confirmation);
+      form.append(
+        "markdown",
+        new Blob(["## Overview\n\n~~~bash\nid\n~~~\n"], { type: "text/markdown" }),
+        "manual-linux-guide.md",
+      );
+      return form;
+    };
+    const missingUploadConfirmation = await fetch(`${baseUrl}/admin/upload`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sessionToken}` },
+      body: markdownUploadForm(false),
+    });
+    assert.equal(missingUploadConfirmation.status, 400);
+
+    const uploadPreview = await fetch(`${baseUrl}/admin/upload`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sessionToken}` },
+      body: markdownUploadForm(true),
+    });
+    const uploadPreviewReport = await uploadPreview.json();
+    assert.equal(uploadPreview.status, 200, JSON.stringify(uploadPreviewReport));
+    assert.equal(uploadPreviewReport.wouldCreate, 1);
+    assert.equal(
+      (await client.execute("SELECT COUNT(*) AS count FROM cheatsheet_documents")).rows[0].count,
+      0,
+    );
 
     const createSection = async (slug, title, sortOrder, published = true) =>
       jsonRequest(

@@ -25,7 +25,7 @@ import {
   Globe2,
   History,
   Home,
-  ListFilter,
+  Layers3,
   LockKeyhole,
   Menu,
   Moon,
@@ -41,7 +41,9 @@ import {
 } from "lucide-react";
 import {
   listCheatsheetDisciplines,
+  searchCheatsheets,
   type CheatsheetDiscipline,
+  type CheatsheetSearchResult,
 } from "@/lib/cheatsheets";
 import { useKnowledgeStatus } from "./KnowledgeStatusContext";
 import { getDisciplineIcon, getTechnologyIcon } from "./icons";
@@ -75,6 +77,19 @@ function statusLabel(status: "checking" | "online" | "offline") {
   return status === "online" ? "Online" : "Offline";
 }
 
+function disciplineMatchesQuery(discipline: CheatsheetDiscipline, query: string) {
+  return [
+    discipline.title,
+    discipline.slug,
+    discipline.description,
+    ...discipline.tags,
+    ...discipline.technologies,
+  ]
+    .join(" ")
+    .toLowerCase()
+    .includes(query);
+}
+
 export function KnowledgeShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -91,6 +106,14 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
   const [appNavOpen, setAppNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [disciplineQuery, setDisciplineQuery] = useState("");
+  const [disciplineSearchResults, setDisciplineSearchResults] = useState<
+    CheatsheetSearchResult[]
+  >([]);
+  const [disciplineSearchLoading, setDisciplineSearchLoading] = useState(false);
+  const [disciplineSearchError, setDisciplineSearchError] = useState("");
+  const [expandedDisciplineSlugs, setExpandedDisciplineSlugs] = useState<
+    Set<string>
+  >(() => new Set());
   const [cheatsheetsExpanded, setCheatsheetsExpanded] = useState(true);
   const routeView =
     searchParams.get("view") ||
@@ -118,6 +141,41 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const normalized = disciplineQuery.trim();
+    if (normalized.length < 2) {
+      setDisciplineSearchResults([]);
+      setDisciplineSearchLoading(false);
+      setDisciplineSearchError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    setDisciplineSearchResults([]);
+    setDisciplineSearchLoading(true);
+    setDisciplineSearchError("");
+    const timer = window.setTimeout(() => {
+      void searchCheatsheets(normalized, controller.signal)
+        .then((results) => setDisciplineSearchResults(results))
+        .catch((cause: unknown) => {
+          if (controller.signal.aborted) return;
+          setDisciplineSearchError(
+            cause instanceof Error
+              ? cause.message
+              : "Published content search is unavailable.",
+          );
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setDisciplineSearchLoading(false);
+        });
+    }, 180);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [disciplineQuery]);
 
   useEffect(() => {
     const onGlobalKeyDown = (event: KeyboardEvent) => {
@@ -184,11 +242,43 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
     disciplines.find((discipline) => discipline.slug === currentDisciplineSlug) ??
     (routeView === "dashboard" ? preferredDiscipline : undefined);
   const query = disciplineQuery.trim().toLowerCase();
-  const filteredDisciplines = disciplines.filter((discipline) => {
-    if (!query) return true;
-    return `${discipline.title} ${discipline.slug}`.toLowerCase().includes(query);
-  });
+  const searchResultsByDiscipline = useMemo(() => {
+    const grouped = new Map<string, CheatsheetSearchResult[]>();
+    for (const result of disciplineSearchResults) {
+      const matches = grouped.get(result.disciplineSlug) ?? [];
+      matches.push(result);
+      grouped.set(result.disciplineSlug, matches);
+    }
+    return grouped;
+  }, [disciplineSearchResults]);
+  const filteredDisciplines = useMemo(
+    () =>
+      disciplines.filter(
+        (discipline) =>
+          !query ||
+          disciplineMatchesQuery(discipline, query) ||
+          searchResultsByDiscipline.has(discipline.slug),
+      ),
+    [disciplines, query, searchResultsByDiscipline],
+  );
   const hasServiceAlert = health.api === "offline" || health.database === "offline";
+
+  useEffect(() => {
+    if (!activeDiscipline) return;
+    setExpandedDisciplineSlugs((expanded) => {
+      if (expanded.has(activeDiscipline.slug)) return expanded;
+      return new Set(expanded).add(activeDiscipline.slug);
+    });
+  }, [activeDiscipline?.slug]);
+
+  useEffect(() => {
+    if (!query || filteredDisciplines.length === 0) return;
+    setExpandedDisciplineSlugs((expanded) => {
+      const next = new Set(expanded);
+      filteredDisciplines.forEach((discipline) => next.add(discipline.slug));
+      return next.size === expanded.size ? expanded : next;
+    });
+  }, [filteredDisciplines, query]);
 
   const renderWorkspaceLink = (
     item: (typeof cheatsheetViews)[number],
@@ -438,7 +528,7 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
             <div className="knowledge-sidebar-head">
               {!explorerCollapsed && (
                 <span className="knowledge-sidebar-title">
-                  <ListFilter size={15} aria-hidden="true" />
+                  <Layers3 size={17} aria-hidden="true" />
                   Disciplines
                 </span>
               )}
@@ -467,22 +557,59 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
               {filteredDisciplines.map((discipline) => {
                 const Icon = getDisciplineIcon(discipline.icon);
                 const active = activeDiscipline?.slug === discipline.slug;
+                const expanded = expandedDisciplineSlugs.has(discipline.slug);
+                const sectionResults =
+                  searchResultsByDiscipline
+                    .get(discipline.slug)
+                    ?.filter((result) => result.type !== "discipline") ?? [];
+                const matchingTechnologies = query
+                  ? discipline.technologies.filter((technology) =>
+                      technology.toLowerCase().includes(query),
+                    )
+                  : discipline.technologies;
+                const showAllTechnologies =
+                  !query ||
+                  (disciplineMatchesQuery(discipline, query) &&
+                    matchingTechnologies.length === 0);
+                const visibleTechnologies = showAllTechnologies
+                  ? discipline.technologies
+                  : matchingTechnologies;
                 return (
                   <div className={`knowledge-discipline-item ${active ? "is-active" : ""}`} key={discipline.id}>
-                    <Link
-                      href={`/cheatsheets/${encodeURIComponent(discipline.slug)}`}
-                      onClick={() => setAppNavOpen(false)}
-                      aria-current={currentDisciplineSlug === discipline.slug ? "page" : undefined}
-                      title={explorerCollapsed ? discipline.title : undefined}
-                      className="knowledge-discipline-link"
-                    >
-                      <Icon size={14} aria-hidden="true" />
-                      {!explorerCollapsed && <span className="truncate">{discipline.title}</span>}
-                      {!explorerCollapsed && <small>{formatCount(discipline.commandCount)}</small>}
-                    </Link>
-                    {!explorerCollapsed && active && (
+                    <div className="knowledge-discipline-row">
+                      <Link
+                        href={`/cheatsheets/${encodeURIComponent(discipline.slug)}`}
+                        onClick={() => setAppNavOpen(false)}
+                        aria-current={currentDisciplineSlug === discipline.slug ? "page" : undefined}
+                        title={explorerCollapsed ? discipline.title : undefined}
+                        className="knowledge-discipline-link"
+                      >
+                        <Icon size={14} aria-hidden="true" />
+                        {!explorerCollapsed && <span className="truncate">{discipline.title}</span>}
+                        {!explorerCollapsed && <small>{formatCount(discipline.commandCount)}</small>}
+                      </Link>
+                      {!explorerCollapsed && discipline.technologies.length > 0 && (
+                        <button
+                          type="button"
+                          className={`knowledge-discipline-toggle ${expanded ? "is-expanded" : ""}`}
+                          aria-label={`${expanded ? "Collapse" : "Expand"} ${discipline.title}`}
+                          aria-expanded={expanded}
+                          onClick={() =>
+                            setExpandedDisciplineSlugs((current) => {
+                              const next = new Set(current);
+                              if (next.has(discipline.slug)) next.delete(discipline.slug);
+                              else next.add(discipline.slug);
+                              return next;
+                            })
+                          }
+                        >
+                          <ChevronDown size={12} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                    {!explorerCollapsed && expanded && (
                       <div className="knowledge-discipline-children">
-                        {discipline.technologies.slice(0, 7).map((technology) => {
+                        {visibleTechnologies.map((technology) => {
                           const TechnologyIcon = getTechnologyIcon(technology);
                           return (
                             <Link
@@ -495,13 +622,43 @@ export function KnowledgeShell({ children }: { children: ReactNode }) {
                             </Link>
                           );
                         })}
+                        {sectionResults.map((result) => {
+                          const ResultIcon = getTechnologyIcon(
+                            result.platform || result.type,
+                          );
+                          return (
+                            <Link
+                              key={result.id ?? result.slug}
+                              href={`/cheatsheets/${encodeURIComponent(result.disciplineSlug)}?section=${encodeURIComponent(result.id ?? "")}`}
+                              className="knowledge-discipline-child"
+                              title={result.description}
+                            >
+                              <ResultIcon size={11} aria-hidden="true" />
+                              <span>{result.title}</span>
+                            </Link>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
                 );
               })}
-              {filteredDisciplines.length === 0 && !explorerCollapsed && (
-                <p className="knowledge-sidebar-empty">No matching disciplines.</p>
+              {disciplineSearchLoading && !explorerCollapsed && (
+                <p className="knowledge-sidebar-empty" role="status">
+                  Searching published content…
+                </p>
+              )}
+              {filteredDisciplines.length === 0 &&
+                !disciplineSearchLoading &&
+                !explorerCollapsed && (
+                  <p className="knowledge-sidebar-empty">
+                    No matching disciplines or published content.
+                  </p>
+                )}
+              {disciplineSearchError && !explorerCollapsed && (
+                <p className="knowledge-sidebar-error" role="status">
+                  Published content search failed: {disciplineSearchError}
+                </p>
               )}
               {loadError && !explorerCollapsed && (
                 <p className="knowledge-sidebar-error" role="status">

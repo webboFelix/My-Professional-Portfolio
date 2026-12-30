@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
@@ -591,6 +592,13 @@ export default function CheatsheetsManagementPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/cheatsheets/upload"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-300/20 bg-cyan-300/[0.06] px-4 py-2 text-sm font-semibold text-cyan-100 transition hover:border-cyan-200/40 hover:bg-cyan-300/10"
+            >
+              <FileUp size={14} />
+              Upload Markdown file
+            </Link>
             <Button
               variant="secondary"
               onClick={() => void runMarkdownSync(true)}

@@ -3548,6 +3548,11 @@
   font-weight: 700;
 }
 
+.knowledge-sidebar-title > svg {
+  color: #3be9f5;
+  filter: drop-shadow(0 0 0.35rem rgba(59, 233, 245, 0.45));
+}
+
 .knowledge-sidebar-search {
   min-height: 1.8rem;
   margin: 0.45rem 0.42rem 0.3rem;
@@ -3566,7 +3571,16 @@
   min-width: 0;
 }
 
+.knowledge-discipline-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.08rem;
+}
+
 .knowledge-discipline-link {
+  min-width: 0;
+  flex: 1;
   min-height: 1.8rem;
   gap: 0.33rem;
   padding: 0.28rem 0.32rem;
@@ -3574,13 +3588,40 @@
   font-size: 0.51rem;
 }
 
-.knowledge-discipline-item.is-active > .knowledge-discipline-link {
+.knowledge-discipline-toggle {
+  display: grid;
+  width: 1.4rem;
+  height: 1.75rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 0.24rem;
+  color: #668393;
+  transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+.knowledge-discipline-toggle:hover,
+.knowledge-discipline-toggle.is-expanded {
+  border-color: rgba(0, 211, 255, 0.2);
+  background: rgba(0, 212, 255, 0.08);
+  color: #67e5f2;
+}
+
+.knowledge-discipline-toggle > svg {
+  transition: transform 140ms ease;
+}
+
+.knowledge-discipline-toggle.is-expanded > svg {
+  transform: rotate(180deg);
+}
+
+.knowledge-discipline-item.is-active .knowledge-discipline-link {
   border-color: rgba(0, 211, 255, 0.4);
   background: linear-gradient(90deg, rgba(0, 212, 255, 0.18), rgba(0, 212, 255, 0.06));
   color: #d9fbff;
 }
 
-.knowledge-discipline-item.is-active > .knowledge-discipline-link > svg {
+.knowledge-discipline-item.is-active .knowledge-discipline-link > svg {
   color: #3be9f5;
 }
 
@@ -3620,6 +3661,22 @@
 .knowledge-discipline-child:hover {
   background: rgba(0, 212, 255, 0.08);
   color: #d7f9ff;
+}
+
+.knowledge-sidebar-empty,
+.knowledge-sidebar-error {
+  margin: 0;
+  padding: 0.5rem 0.4rem;
+  font-size: 0.49rem;
+  line-height: 1.5;
+}
+
+.knowledge-sidebar-empty {
+  color: #7d98a9;
+}
+
+.knowledge-sidebar-error {
+  color: #ffb4a8;
 }
 
 .knowledge-sidebar-foot {
